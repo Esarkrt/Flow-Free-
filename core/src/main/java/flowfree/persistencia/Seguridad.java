@@ -1,0 +1,70 @@
+package flowfree.persistencia;
+
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+
+/** Proteccion de contrasenas (PBKDF2 con sal aleatoria) y requisitos de la contrasena. */
+public final class Seguridad {
+    private static final int ITERACIONES = 20000;
+    private static final SecureRandom RNG = new SecureRandom();
+
+    private Seguridad() {}
+
+    /** {longitud >= 8, mayuscula, minuscula, numero, simbolo} */
+    public static boolean[] requisitos(String clave) {
+        boolean[] r = new boolean[5];
+        if (clave == null) return r;
+        r[0] = clave.length() >= 8;
+        for (int i = 0; i < clave.length(); i++) {
+            char c = clave.charAt(i);
+            if (Character.isUpperCase(c)) r[1] = true;
+            else if (Character.isLowerCase(c)) r[2] = true;
+            else if (Character.isDigit(c)) r[3] = true;
+            else if (!Character.isLetterOrDigit(c) && !Character.isWhitespace(c)) r[4] = true;
+        }
+        return r;
+    }
+
+    public static boolean claveValida(String clave) {
+        for (boolean b : requisitos(clave)) if (!b) return false;
+        return true;
+    }
+
+    public static String nuevaSal() {
+        byte[] s = new byte[16];
+        RNG.nextBytes(s);
+        return hex(s);
+    }
+
+    public static String hash(String clave, String salHex) {
+        PBEKeySpec spec = new PBEKeySpec(clave.toCharArray(), deHex(salHex), ITERACIONES, 256);
+        try {
+            return hex(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("No se pudo calcular el hash", e);
+        } finally {
+            spec.clearPassword();
+        }
+    }
+
+    /** Comparacion en tiempo constante. */
+    public static boolean verificar(String clave, String salHex, String hashEsperado) {
+        if (clave == null || salHex == null || hashEsperado == null) return false;
+        return MessageDigest.isEqual(hash(clave, salHex).getBytes(), hashEsperado.getBytes());
+    }
+
+    private static String hex(byte[] b) {
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    private static byte[] deHex(String s) {
+        byte[] b = new byte[s.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
+        return b;
+    }
+}
