@@ -1,7 +1,11 @@
 package flowfree.juego;
 
-/** Casilla trampa: no se llena y, si el trazo entra, se cancela y cuenta como fallo. */
+/**
+ * Casilla trampa: no se llena y, si el trazo entra, se cancela y cuenta como
+ * fallo.
+ */
 public class Obstaculo extends ElementoJuego {
+
     private final int fila, columna;
 
     public Obstaculo(int fila, int columna) {
@@ -19,5 +23,7 @@ public class Obstaculo extends ElementoJuego {
     }
 
     @Override
-    public String getNombre() { return "Obstaculo"; }
+    public String getNombre() {
+        return "Obstaculo";
+    }
 }

@@ -2,7 +2,9 @@ package io.github.some_example_name.lwjgl3;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import flowfree.Main;
+import flowfree.util.Constantes;
 
 /**
  * Launches the desktop (LWJGL3) application.
@@ -33,7 +35,12 @@ public class Lwjgl3Launcher {
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        configuration.setWindowedMode(405, 720);
+        // La UI se disena a 480x854 (Constantes). Abrir la ventana a ese mismo tamano evita el
+        // reescalado borroso del texto que se veia con 405x720. FitViewport reescala al redimensionar.
+        configuration.setWindowedMode((int) Constantes.ANCHO, (int) Constantes.ALTO);
+        configuration.setResizable(true);
+        // Priorizar texto nítido en monitores con escalado (Windows/macOS). Si en tu PC se ve raro, se puede volver a Pixels.
+        configuration.setHdpiMode(HdpiMode.Logical);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");

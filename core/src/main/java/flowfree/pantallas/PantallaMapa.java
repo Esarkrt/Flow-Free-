@@ -98,7 +98,7 @@ public class PantallaMapa extends PantallaBase {
         String m = juego.mensajes.actualizar(ahora);          // cola de mensajes: "nivel desbloqueado", "nuevo record"...
         if (m != null) lblMensaje.setText(t(m));
         else if (ahora > bloqueadoHasta) lblMensaje.setText("");
-        ScreenUtils.clear(Constantes.COLOR_FONDO);
+        dibujarFondo(delta);
         stage.getViewport().apply();
         dibujarMapa();
         stage.act(delta);

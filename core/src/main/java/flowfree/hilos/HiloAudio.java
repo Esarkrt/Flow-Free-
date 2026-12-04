@@ -4,8 +4,8 @@ import flowfree.audio.ColaAudio;
 import flowfree.audio.ComandoAudio;
 import flowfree.audio.ProcesadorAudio;
 
-/** Hilo de AUDIO: toma las ordenes de la cola de sonidos y las ejecuta; ademas avanza los fundidos de la musica. */
 public class HiloAudio extends HiloControlado {
+
     private final ColaAudio cola;
     private final ProcesadorAudio procesador;
     private long ultimo = System.nanoTime();
@@ -17,10 +17,17 @@ public class HiloAudio extends HiloControlado {
     }
 
     @Override
+    protected void alIniciar() {
+        ultimo = System.nanoTime();
+    }
+
+    @Override
     protected void ciclo() throws InterruptedException {
         ComandoAudio c = cola.tomar(30);
         try {
-            if (c != null) procesador.ejecutar(c);
+            if (c != null) {
+                procesador.ejecutar(c);
+            }
             long ahora = System.nanoTime();
             long dt = (ahora - ultimo) / 1_000_000L;
             ultimo = ahora;

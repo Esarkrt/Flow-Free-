@@ -1,10 +1,12 @@
 package flowfree.hilos;
 
 /**
- * Clase base ABSTRACTA de todos los hilos del juego. Define como se inician, se PAUSAN y se DETIENEN
- * de forma ordenada (sin dejar hilos sueltos). Cada hijo implementa una iteracion en ciclo().
+ * Clase base ABSTRACTA de todos los hilos del juego. Define como se inician, se
+ * PAUSAN y se DETIENEN de forma ordenada (sin dejar hilos sueltos). Cada hijo
+ * implementa una iteracion en ciclo().
  */
 public abstract class HiloControlado extends Thread {
+
     private final Object candado = new Object();
     private volatile boolean activo = true;
     private boolean pausado = false;                 // protegido por 'candado'
@@ -14,11 +16,16 @@ public abstract class HiloControlado extends Thread {
         setDaemon(true);                             // nunca impide cerrar el programa
     }
 
-    /** Una iteracion del hilo. Puede lanzar InterruptedException para salir. */
+    /**
+     * Una iteracion del hilo. Puede lanzar InterruptedException para salir.
+     */
     protected abstract void ciclo() throws InterruptedException;
 
-    protected void alIniciar() {}
-    protected void alDetener() {}
+    protected void alIniciar() {
+    }
+
+    protected void alDetener() {
+    }
 
     @Override
     public final void run() {
@@ -26,7 +33,9 @@ public abstract class HiloControlado extends Thread {
         try {
             while (activo) {
                 esperarSiPausado();
-                if (!activo) break;
+                if (!activo) {
+                    break;
+                }
                 ciclo();
             }
         } catch (InterruptedException e) {
@@ -38,12 +47,16 @@ public abstract class HiloControlado extends Thread {
 
     private void esperarSiPausado() throws InterruptedException {
         synchronized (candado) {
-            while (pausado && activo) candado.wait();
+            while (pausado && activo) {
+                candado.wait();
+            }
         }
     }
 
     public void pausar() {
-        synchronized (candado) { pausado = true; }
+        synchronized (candado) {
+            pausado = true;
+        }
     }
 
     public void reanudar() {
@@ -54,10 +67,14 @@ public abstract class HiloControlado extends Thread {
     }
 
     public boolean estaPausado() {
-        synchronized (candado) { return pausado; }
+        synchronized (candado) {
+            return pausado;
+        }
     }
 
-    /** Pide al hilo que termine y espera (como maximo 1,5 s) a que lo haga. */
+    /**
+     * Pide al hilo que termine y espera (como maximo 1,5 s) a que lo haga.
+     */
     public void detener() {
         activo = false;
         synchronized (candado) {
@@ -74,5 +91,7 @@ public abstract class HiloControlado extends Thread {
         }
     }
 
-    public boolean estaVivo() { return activo && isAlive(); }
+    public boolean estaVivo() {
+        return activo && isAlive();
+    }
 }

@@ -2,8 +2,11 @@ package flowfree.modelo;
 
 import java.io.Serializable;
 
-/** Una partida jugada (un intento de nivel) para el historial. */
+/**
+ * Una partida jugada (un intento de nivel) para el historial.
+ */
 public class RegistroPartida implements Serializable {
+
     private static final long serialVersionUID = 1L;
 
     public final long fecha;

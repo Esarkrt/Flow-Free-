@@ -14,17 +14,18 @@ public final class GestorArchivos {
 
     /** Guarda en un archivo temporal y luego lo mueve: si se corta a la mitad no queda un archivo danado. */
     public static boolean guardar(Serializable objeto, File destino) {
+        File tmp = new File(destino.getPath() + ".tmp");
         try {
             File padre = destino.getParentFile();
             if (padre != null) padre.mkdirs();
-            File tmp = new File(destino.getPath() + ".tmp");
             try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
                 out.writeObject(objeto);
             }
             Files.move(tmp.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             log("No se pudo guardar " + destino, e);
+            tmp.delete();                                  // no dejar temporales huerfanos
             return false;
         }
     }
@@ -34,7 +35,7 @@ public final class GestorArchivos {
         if (!origen.isFile()) return null;
         try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(new FileInputStream(origen)))) {
             return tipo.cast(in.readObject());
-        } catch (IOException | ClassNotFoundException | ClassCastException e) {
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
             log("Archivo danado: " + origen, e);
             return null;
         }

@@ -20,7 +20,6 @@ import flowfree.modelo.RegistroPartida;
 import flowfree.modelo.Sesion;
 import flowfree.persistencia.GestorUsuarios;
 import flowfree.persistencia.ResultadoClave;
-import flowfree.persistencia.ResultadoRegistro;
 import flowfree.persistencia.Seguridad;
 import flowfree.util.Avatares;
 import flowfree.util.Formato;
@@ -33,7 +32,7 @@ import static flowfree.util.Idiomas.t;
 
 /** Configuracion: datos personales (perfil y contrasena), avatar, audio, idioma y log de partidas. Todo se guarda y se aplica al instante. */
 public class PantallaConfig extends PantallaBase {
-    private enum Seccion { PERFIL, CLAVE, IMAGEN, AUDIO, IDIOMA, LOG }
+    private enum Seccion { PERFIL, CLAVE, IMAGEN, AUDIO, IDIOMA, CONTROLES, LOG }
 
     private static final String[] REQ = {
         "registro.req.longitud", "registro.req.mayuscula", "registro.req.minuscula", "registro.req.numero", "registro.req.simbolo"
@@ -42,10 +41,16 @@ public class PantallaConfig extends PantallaBase {
     private Seccion seccion = Seccion.PERFIL;
     private String mensaje = "";
     private boolean mensajeOk = true;
-    private int confirmaEliminar = 0;          // 0 = no, 1 = primera confirmacion, 2 = segunda
-    private String avatarSel;                  // avatar marcado en la galeria (aun sin confirmar)
+    private int confirmaEliminar = 0;
+    private String avatarSel;
 
-    // campos de la seccion Contrasena
+    // nickname
+    private TextField tfNick;
+    private final CheckBox[] reqNick = new CheckBox[2];
+    private String nickMsg = "";
+    private boolean nickMsgOk = true;
+
+    // campos seccion Contrasena
     private TextField tfActual, tfNueva, tfConf;
     private CheckBox cbVer;
     private final CheckBox[] req = new CheckBox[5];
@@ -79,24 +84,35 @@ public class PantallaConfig extends PantallaBase {
         raiz.top().pad(14);
 
         if (confirmaEliminar > 0) {                       // doble confirmacion para eliminar la cuenta
+            Table tarjeta = crearTarjeta(new Color(0.13f, 0.15f, 0.38f, 0.97f), 22f);
             Label pregunta = texto(t(confirmaEliminar == 1 ? "config.eliminar1" : "config.eliminar2"));
             pregunta.setAlignment(Align.center);
-            raiz.add(pregunta).width(340).padBottom(24).expandY().bottom().row();
-            raiz.add(crearBoton(t("config.eliminar_si"), this::avanzarEliminacion)).width(320).height(56).pad(5).row();
-            raiz.add(crearBoton(t("config.eliminar_no"), () -> { confirmaEliminar = 0; reconstruir(); })).width(320).height(56).pad(5).expandY().top();
+            tarjeta.add(pregunta).width(340).padBottom(24).row();
+            tarjeta.add(crearBoton(t("config.eliminar_si"), this::avanzarEliminacion)).width(320).height(56).pad(5).row();
+            tarjeta.add(crearBoton(t("config.eliminar_no"), () -> { confirmaEliminar = 0; reconstruir(); })).width(320).height(56).pad(5);
+            raiz.add(tarjeta).width(400).expandY().center();
             stage.addActor(raiz);
             return;
         }
 
-        raiz.add(crearTitulo(t("config.titulo"))).colspan(3).padBottom(8).row();
+        raiz.add(crearTitulo(t("config.titulo"))).colspan(3).padBottom(2).row();
+        raiz.add(crearPuntos(12f)).colspan(3).padBottom(8).row();
+
+        Table tarSombra = new Table();
+        tarSombra.setBackground(juego.sombra());
+        tarSombra.pad(3f);
+        Table tarjeta = crearTarjeta(new Color(0.13f, 0.15f, 0.38f, 0.97f), 12f);
+
+        Table tabs = new Table();
         Seccion[] todas = Seccion.values();
-        String[] claves = { "config.tab.perfil", "config.tab.clave", "config.tab.imagen", "config.tab.audio", "config.tab.idioma", "config.tab.log" };
+        String[] claves = { "config.tab.perfil", "config.tab.clave", "config.tab.imagen", "config.tab.audio", "config.tab.idioma", "config.tab.controles", "config.tab.log" };
         for (int i = 0; i < todas.length; i++) {
             final Seccion s = todas[i];
-            raiz.add(crearBoton((seccion == s ? "> " : "") + t(claves[i]), () -> { seccion = s; mensaje = ""; reconstruir(); }))
-                    .width(146).height(44).pad(2);
-            if (i % 3 == 2) raiz.row();
+            tabs.add(crearBoton((seccion == s ? "> " : "") + t(claves[i]), () -> { seccion = s; mensaje = ""; reconstruir(); }))
+                    .width(140).height(42).pad(2);
+            if (i % 3 == 2) tabs.row();
         }
+        tarjeta.add(tabs).colspan(3).padBottom(8).row();
 
         Table cuerpo = new Table();
         cuerpo.top();
@@ -106,14 +122,18 @@ public class PantallaConfig extends PantallaBase {
             case IMAGEN: imagen(cuerpo); break;
             case AUDIO: audio(cuerpo); break;
             case IDIOMA: idioma(cuerpo); break;
+            case CONTROLES: controles(cuerpo); break;
             default: log(cuerpo); break;
         }
-        raiz.add(cuerpo).colspan(3).padTop(10).expandY().top().row();
+        tarjeta.add(cuerpo).colspan(3).padTop(4).expandY().top().row();
 
         Label lbl = texto(mensaje);
         lbl.setAlignment(Align.center);
         lbl.setColor(mensajeOk ? 0.55f : 1f, mensajeOk ? 0.95f : 0.45f, mensajeOk ? 0.55f : 0.45f, 1f);
-        raiz.add(lbl).colspan(3).width(400).minHeight(36).row();
+        tarjeta.add(lbl).colspan(3).width(400).minHeight(30).row();
+
+        tarSombra.add(tarjeta).width(456f).expandY().top();
+        raiz.add(tarSombra).colspan(3).expandY().top().padBottom(6).row();
         raiz.add(crearBoton(t("nivel.regresar"), () -> juego.nav.regresar())).colspan(3).width(320).height(50);
         stage.addActor(raiz);
     }
@@ -121,29 +141,59 @@ public class PantallaConfig extends PantallaBase {
     // ---------------------------------------------------------------- perfil
     private void perfil(Table c) {
         final Perfil p = Sesion.getPerfil();
-        c.add(texto(t("config.registro_fecha", Formato.fecha(p.getFechaRegistro())))).width(400).left().row();
-        c.add(texto(t("config.ultima_sesion", Formato.fecha(p.getUltimaSesion())))).width(400).left().padBottom(10).row();
+        c.add(texto(t("config.registro_fecha", Formato.fecha(p.getFechaRegistro())))).width(420).left().row();
+        c.add(texto(t("config.ultima_sesion", Formato.fecha(p.getUltimaSesion())))).width(420).left().padBottom(10).row();
 
-        c.add(texto(t("config.usuario"))).width(400).left().row();
-        final TextField tfUsuario = new TextField(p.getUsuario(), skin);
-        tfUsuario.setMaxLength(20);
-        c.add(tfUsuario).width(400).height(46).row();
-        c.add(crearBoton(t("config.guardar"), () -> {
-            ResultadoRegistro r = GestorUsuarios.cambiarNombreUsuario(tfUsuario.getText().trim());
-            if (r == ResultadoRegistro.OK) aviso(true, t("config.guardado")); else aviso(false, t("registro.error." + r.name()));
+        c.add(texto(t("config.usuario"))).width(420).left().row();
+        Label usuario = new Label("@" + p.getUsuario(), skin);
+        c.add(usuario).width(420).left().padBottom(10).row();
+
+        c.add(crearTitulo(t("config.nickname.titulo"))).left().padTop(6).padBottom(4).row();
+        c.add(texto(t("config.nickname.info"))).width(420).left().padBottom(6).row();
+        tfNick = new TextField("", skin);
+        tfNick.setMessageText(t("config.nickname.nuevo"));
+        tfNick.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) { actualizarNick(); }
+        });
+        c.add(tfNick).width(420).height(46).padBottom(6).row();
+        // reglas visuales
+        reqNick[0] = new CheckBox(" " + t("registro.usuario.invalido"), skin);
+        reqNick[0].setTouchable(Touchable.disabled);
+        reqNick[0].setProgrammaticChangeEvents(false);
+        reqNick[1] = new CheckBox(" " + t("config.nickname.info"), skin);
+        reqNick[1].setTouchable(Touchable.disabled);
+        reqNick[1].setProgrammaticChangeEvents(false);
+        c.add(reqNick[0]).left().row();
+        c.add(reqNick[1]).left().padBottom(6).row();
+        actualizarNick();
+        c.add(crearBoton(t("config.nickname.cambiar"), () -> {
+            flowfree.persistencia.ResultadoRegistro r = GestorUsuarios.cambiarNombreUsuario(tfNick.getText());
+            if (r == flowfree.persistencia.ResultadoRegistro.OK) {
+                aviso(true, t("config.nickname.ok"));
+                tfNick.setText("");
+            } else {
+                aviso(false, t("config.nickname.error." + r.name()));
+            }
             reconstruir();
-        })).width(400).height(46).padBottom(10).row();
+        })).width(420).height(46).padTop(8).padBottom(10).row();
 
-        c.add(texto(t("config.nombre"))).width(400).left().row();
-        final TextField tfNombre = new TextField(p.getNombreCompleto(), skin);
-        c.add(tfNombre).width(400).height(46).row();
-        c.add(crearBoton(t("config.guardar"), () -> {
-            if (GestorUsuarios.cambiarNombreCompleto(tfNombre.getText())) aviso(true, t("config.guardado"));
-            else aviso(false, t("registro.error.CAMPOS_VACIOS"));
-            reconstruir();
-        })).width(400).height(46).padBottom(16).row();
+        c.add(crearBoton(t("config.eliminar_cuenta"), () -> { confirmaEliminar = 1; reconstruir(); }))
+                .width(420).height(46).padTop(16);
+    }
 
-        c.add(crearBoton(t("config.eliminar_cuenta"), () -> { confirmaEliminar = 1; reconstruir(); })).width(400).height(46);
+    private void actualizarNick() {
+        String u = tfNick == null ? "" : tfNick.getText().trim();
+        boolean formato = flowfree.persistencia.GestorUsuarios.usuarioValido(u);
+        boolean libre = formato && !flowfree.persistencia.GestorUsuarios.existeUsuario(u);
+        if (reqNick[0] != null) {
+            reqNick[0].setChecked(formato);
+            reqNick[0].getLabel().setColor(formato ? 0.55f : 0.95f, formato ? 0.95f : 0.55f, formato ? 0.55f : 0.55f, 1f);
+        }
+        if (reqNick[1] != null) {
+            reqNick[1].setChecked(libre);
+            reqNick[1].getLabel().setColor(libre ? 0.55f : 0.95f, libre ? 0.95f : 0.55f, libre ? 0.55f : 0.55f, 1f);
+        }
     }
 
     private void avanzarEliminacion() {
@@ -222,8 +272,8 @@ public class PantallaConfig extends PantallaBase {
         for (int i = 0; i < ids.size(); i++) {
             final String id = ids.get(i);
             Table celda = new Table();
-            celda.setBackground(juego.fondo(id.equals(avatarSel) ? new Color(0.35f, 0.85f, 0.45f, 1f) : new Color(0.16f, 0.18f, 0.26f, 1f)));   // el elegido se resalta
-            Actor av = Avatares.crear(juego, id, Sesion.getPerfil().getNombreCompleto());
+            celda.setBackground(juego.redondeado(id.equals(avatarSel) ? new Color(0.35f, 0.85f, 0.45f, 1f) : new Color(0.16f, 0.18f, 0.26f, 1f), 16));   // el elegido se resalta
+            Actor av = Avatares.crear(juego, id, Sesion.getPerfil().getUsuario());
             av.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
@@ -239,7 +289,7 @@ public class PantallaConfig extends PantallaBase {
         c.add(galeria).colspan(4).padBottom(10).row();
 
         c.add(texto(t("config.imagen.vista"))).colspan(4).width(400).row();
-        c.add(Avatares.crear(juego, avatarSel, Sesion.getPerfil().getNombreCompleto())).size(110).colspan(4).padBottom(10).row();
+        c.add(Avatares.crear(juego, avatarSel, Sesion.getPerfil().getUsuario())).size(110).colspan(4).padBottom(10).row();
 
         c.add(crearBoton(t("config.imagen.subir"), () ->
                 SelectorArchivos.elegirImagen(archivo -> {
@@ -305,15 +355,28 @@ public class PantallaConfig extends PantallaBase {
         Table f = new Table();
         f.add(crearBoton("<", () -> cambiarPista(pr, menu, -1))).width(80).height(46).pad(3);
         f.add(crearBoton(">", () -> cambiarPista(pr, menu, 1))).width(80).height(46).pad(3);
-        f.add(crearBoton(t("config.audio.escuchar"), () -> juego.audio.musica(actual))).width(200).height(46).pad(3);
+        f.add(crearBoton(t("config.audio.guardar"), () -> {
+            if (menu) pr.setPistaMenu(actual); else pr.setPistaMapa(actual);
+            guardar();
+            juego.audio.musica(actual);
+            reconstruir();
+        })).width(200).height(46).pad(3);
         c.add(f).left().padBottom(8).row();
     }
 
     private void cambiarPista(Preferencias pr, boolean menu, int delta) {
-        String nueva = Pistas.desplazar(menu ? pr.getPistaMenu() : pr.getPistaMapa(), delta);
+        String[] elegibles = Pistas.ELEGIBLES;
+        String actual = menu ? pr.getPistaMenu() : pr.getPistaMapa();
+        int i = 0;
+        for (int j = 0; j < elegibles.length; j++) {
+            if (elegibles[j].equals(actual)) { i = j; break; }
+        }
+        int next = (i + delta) % elegibles.length;
+        if (next < 0) next += elegibles.length;
+        String nueva = elegibles[next];
         if (menu) pr.setPistaMenu(nueva); else pr.setPistaMapa(nueva);
         guardar();
-        juego.audio.musica(nueva);                           // se escucha al instante
+        juego.audio.musica(nueva);
         reconstruir();
     }
 
@@ -326,10 +389,24 @@ public class PantallaConfig extends PantallaBase {
 
     private void cambiarIdioma(String codigo) {
         Idiomas.cargar(codigo);
-        Sesion.getPreferencias().setIdioma(codigo);          // el idioma se guarda en el perfil
+        Sesion.getPreferencias().setIdioma(codigo);
+        Sesion.getPerfil().setIdioma(codigo);                // requisito 4.5.d: se guarda en el perfil
         guardar();
         aviso(true, "");
         reconstruir();
+    }
+
+    // ---------------------------------------------------------------- controles
+    private void controles(Table c) {
+        final Preferencias pr = Sesion.getPreferencias();
+        String actual = t("config.controles." + pr.getControles());
+        c.add(texto(t("config.controles.actual", actual))).width(400).padBottom(12).row();
+        c.add(crearBoton(t("config.controles.tactil"), () -> {
+            pr.setControles("tactil"); guardar(); aviso(true, t("config.guardado")); reconstruir();
+        })).width(300).height(52).pad(5).row();
+        c.add(crearBoton(t("config.controles.teclado"), () -> {
+            pr.setControles("teclado"); guardar(); aviso(true, t("config.guardado")); reconstruir();
+        })).width(300).height(52).pad(5);
     }
 
     // ---------------------------------------------------------------- log de partidas

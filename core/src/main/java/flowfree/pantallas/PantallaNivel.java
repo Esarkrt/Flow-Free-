@@ -1,6 +1,7 @@
 package flowfree.pantallas;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.Color;
@@ -46,7 +47,11 @@ public class PantallaNivel extends PantallaBase {
     private Table panel;                         // pausa o resultado, encima de todo
     private boolean trazando = false;
     private int ultimaF = -1, ultimaC = -1;      // ultima casilla enviada al hilo de logica
+    private float destello = 0f;                 // flash rojo cuando se comete un fallo
     private volatile boolean liberada = false;
+    private boolean usarTeclado = false;
+    private int cursorF = 0, cursorC = 0;
+    private boolean cursorEnTablero = false;
 
     // lo que los hilos del juego le avisan a la pantalla (se llama desde OTROS hilos)
     private final OyenteNivel oyente = new OyenteNivel() {
@@ -67,7 +72,15 @@ public class PantallaNivel extends PantallaBase {
         }
 
         @Override
-        public void alEfecto(Efecto e) { juego.audio.efecto(e); }
+        public void alEfecto(final Efecto e) {
+            juego.audio.efecto(e);
+            if (e == Efecto.FALLO) {
+                Gdx.app.postRunnable(new Runnable() {
+                    @Override
+                    public void run() { if (!liberada) destello = 0.55f; }
+                });
+            }
+        }
     };
 
     public PantallaNivel(Main juego, Partida partida, int numeroNivel) {
@@ -82,7 +95,7 @@ public class PantallaNivel extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return Pistas.deNivel(numeroNivel); }       // cada nivel tiene su propia pista
+    protected String pistaMusica() { return Pistas.deNivel(numeroNivel); }
 
     // ---------------------------------------------------------------- interfaz (Scene2D)
     @Override
@@ -104,8 +117,8 @@ public class PantallaNivel extends PantallaBase {
         lblMensaje.setAlignment(Align.center);
 
         Table cabecera = new Table();       // nombre del jugador, su avatar y el boton de pausa
-        cabecera.add(Avatares.crear(juego, Sesion.getPerfil().getAvatar(), Sesion.getPerfil().getNombreCompleto())).size(44).padRight(10);
-        cabecera.add(new Label(Sesion.getPerfil().getNombreCompleto(), skin)).left().expandX();
+        cabecera.add(Avatares.crear(juego, Sesion.getPerfil().getAvatar(), Sesion.getPerfil().getUsuario())).size(44).padRight(10);
+        cabecera.add(new Label("@" + Sesion.getPerfil().getUsuario(), skin)).left().expandX();
         cabecera.add(crearBoton(t("hud.pausa"), this::pausar)).width(110).height(44);
         raiz.add(cabecera).fillX().colspan(3).padBottom(4).row();
 
@@ -120,9 +133,9 @@ public class PantallaNivel extends PantallaBase {
         raiz.add().expandY().colspan(3).row();          // aqui se dibuja el tablero
 
         Table abajo = new Table();
-        abajo.add(crearBoton(t("nivel.deshacer"), () -> controlador.deshacer())).width(110).height(54).pad(4);
-        abajo.add(crearBoton(t("nivel.reiniciar"), this::reiniciarNivel)).width(110).height(54).pad(4);
-        abajo.add(crearBoton(t("nivel.solucion"), () -> controlador.getJuego().alternarSolucion())).width(110).height(54).pad(4);
+        abajo.center();
+        abajo.add(crearBoton(t("nivel.deshacer"), () -> controlador.deshacer())).width(150).height(54).pad(4);
+        abajo.add(crearBoton(t("nivel.reiniciar"), this::reiniciarNivel)).width(150).height(54).pad(4);
         raiz.add(abajo).colspan(3).padBottom(8);
 
         stage.addActor(raiz);
@@ -136,6 +149,8 @@ public class PantallaNivel extends PantallaBase {
         lblTiempo.setText(t("nivel.tiempo", Formato.tiempo(controlador.getSegundosMostrados())));
         lblVidas.setText(t("hud.vidas", controlador.getVidasRestantes()));
         lblFallos.setText(t("nivel.fallos", controlador.getTablero().getFallos()));
+        int fallos = controlador.getTablero().getFallos();
+        lblFallos.setColor(fallos > 0 ? 1f : 1f, fallos > 0 ? 0.55f : 1f, fallos > 0 ? 0.55f : 1f, 1f);
         lblPuntaje.setText(t("hud.puntaje", partida.getPuntaje()));
         String clave = controlador.getMensajes().actualizar(System.currentTimeMillis());    // cola de mensajes
         lblMensaje.setText(clave == null ? "" : t(clave));
@@ -200,6 +215,8 @@ public class PantallaNivel extends PantallaBase {
         cerrarPanel();
         controlador.reiniciar();
         lblMensaje.setText("");
+        juego.audio.detenerMusica();
+        juego.audio.musica(pistaMusica());
     }
 
     private void guardarYSalir() {
@@ -210,6 +227,18 @@ public class PantallaNivel extends PantallaBase {
     private void volverAlMapa() {
         controlador.detener();
         juego.nav.regresar();
+    }
+
+    /** Al terminar el juego: estadisticas y ranking ya actualizados, con regreso directo al menu. */
+    private void verEstadisticasFinales() {
+        controlador.detener();
+        Gdx.app.postRunnable(new Runnable() {
+            @Override
+            public void run() {
+                juego.nav.reiniciarCon(new PantallaMenu(juego));
+                juego.nav.avanzar(new PantallaEstadisticas(juego));
+            }
+        });
     }
 
     // ---------------------------------------------------------------- victoria y derrota (en el hilo grafico)
@@ -231,7 +260,10 @@ public class PantallaNivel extends PantallaBase {
         p.add(new Label(t("resultado.puntaje", r.puntaje), skin)).padTop(6).row();
         p.add(new Label(t("resultado.estrellas", r.estrellas), skin)).row();
         if (r.nuevoRecord) p.add(etiqueta(t("resultado.record"), 1f, 0.85f, 0.2f)).width(360).padTop(8).row();
-        if (r.juegoCompletado) p.add(etiqueta(t("resultado.completado"), 0.55f, 0.95f, 0.55f)).width(360).padTop(10).row();
+        if (r.juegoCompletado) {
+            p.add(etiqueta(t("resultado.completado"), 0.55f, 0.95f, 0.55f)).width(360).padTop(10).row();
+            p.add(crearBoton(t("resultado.estadisticas"), this::verEstadisticasFinales)).width(320).height(56).padTop(10).row();
+        }
         p.add(crearBoton(t("resultado.mapa"), this::volverAlMapa)).width(320).height(56).padTop(22).row();
         p.add(crearBoton(t("resultado.reintentar"), this::reiniciarNivel)).width(320).height(56).padTop(6);
         panel = p;
@@ -252,9 +284,14 @@ public class PantallaNivel extends PantallaBase {
     // ---------------------------------------------------------------- ciclo de vida
     @Override
     public void show() {
-        super.show();                                   // stage como procesador, construirUI() y la musica del nivel
+        super.show();
         Gdx.input.setInputProcessor(new InputMultiplexer(stage, entrada));
-        controlador.iniciar();                          // arrancan los hilos: logica, temporizador y guardado
+        Preferencias pr = Sesion.getPreferencias();
+        usarTeclado = pr != null && "teclado".equals(pr.getControles());
+        cursorF = 0;
+        cursorC = 0;
+        cursorEnTablero = true;
+        controlador.iniciar();
     }
 
     @Override
@@ -264,15 +301,55 @@ public class PantallaNivel extends PantallaBase {
 
     private final InputAdapter entrada = new InputAdapter() {
         @Override
+        public boolean keyDown(int keycode) {
+            if (controlador.isTerminado() || controlador.isPausado()) return false;
+            if (!usarTeclado) return false;
+            if (keycode == Input.Keys.ESCAPE) { pausar(); return true; }
+            int n = nivel.getTamano();
+            boolean moved = false;
+            if (keycode == Input.Keys.LEFT) { cursorC = Math.max(0, cursorC - 1); moved = true; }
+            else if (keycode == Input.Keys.RIGHT) { cursorC = Math.min(n - 1, cursorC + 1); moved = true; }
+            else if (keycode == Input.Keys.UP) { cursorF = Math.max(0, cursorF - 1); moved = true; }
+            else if (keycode == Input.Keys.DOWN) { cursorF = Math.min(n - 1, cursorF + 1); moved = true; }
+            if (moved) {
+                cursorEnTablero = true;
+                if (trazando) {
+                    if (cursorF != ultimaF || cursorC != ultimaC) {
+                        ultimaF = cursorF;
+                        ultimaC = cursorC;
+                        controlador.trazoMover(cursorF, cursorC);
+                    }
+                }
+                return true;
+            }
+            if (keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) {
+                if (!trazando) {
+                    trazando = true;
+                    ultimaF = cursorF;
+                    ultimaC = cursorC;
+                    controlador.trazoInicio(cursorF, cursorC);
+                } else {
+                    trazando = false;
+                    controlador.trazoFin();
+                }
+                return true;
+            }
+            return false;
+        }
+
+        @Override
         public boolean touchDown(int sx, int sy, int pointer, int button) {
             if (controlador.isTerminado() || controlador.isPausado()) return false;
             Vector2 v = stage.getViewport().unproject(new Vector2(sx, sy));
             int[] rc = geometria.celdaDe(v.x, v.y);
             if (rc == null) return false;
+            cursorF = rc[0];
+            cursorC = rc[1];
+            cursorEnTablero = true;
             trazando = true;
             ultimaF = rc[0];
             ultimaC = rc[1];
-            controlador.trazoInicio(rc[0], rc[1]);       // solo se ENCOLA: lo procesa el hilo de logica
+            controlador.trazoInicio(rc[0], rc[1]);
             return true;
         }
 
@@ -284,6 +361,8 @@ public class PantallaNivel extends PantallaBase {
             if (rc[0] != ultimaF || rc[1] != ultimaC) {
                 ultimaF = rc[0];
                 ultimaC = rc[1];
+                cursorF = rc[0];
+                cursorC = rc[1];
                 controlador.trazoMover(rc[0], rc[1]);
             }
             return true;
@@ -301,20 +380,53 @@ public class PantallaNivel extends PantallaBase {
     @Override
     public void render(float delta) {
         ScreenUtils.clear(Constantes.COLOR_FONDO);
-        controlador.getJuego().actualizar(delta);
         stage.getViewport().apply();
-        if (!controlador.isPausado()) {                  // en pausa el tablero se oculta
+        if (!controlador.isPausado() && !controlador.isTerminado()) {
+            controlador.getJuego().actualizar(delta);
+        }
+        if (!controlador.isPausado()) {
             sr.setProjectionMatrix(stage.getCamera().combined);
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            // halo detrás del tablero (estilo móvil)
+            float pad = 10f;
+            float ladoTab = geometria.lado();
             sr.begin(ShapeRenderer.ShapeType.Filled);
-            controlador.getJuego().dibujar(dibujante, geometria);     // dibujar() de JuegoBase
+            sr.setColor(0.10f, 0.12f, 0.28f, 0.55f);
+            sr.rect(geometria.x0 - pad, geometria.y0 - pad, ladoTab + pad * 2f, ladoTab + pad * 2f);
             sr.end();
+            sr.begin(ShapeRenderer.ShapeType.Filled);
+            controlador.getJuego().dibujar(dibujante, geometria);
+            sr.end();
+            if (usarTeclado && cursorEnTablero) {
+                sr.begin(ShapeRenderer.ShapeType.Line);
+                Gdx.gl.glLineWidth(3f);
+                float tam = geometria.cs;
+                float px = geometria.x0 + cursorC * tam;
+                float py = geometria.y0 + (nivel.getTamano() - 1 - cursorF) * tam;
+                sr.setColor(1f, 1f, 0.2f, 1f);
+                sr.rect(px + 2f, py + 2f, tam - 4f, tam - 4f);
+                Gdx.gl.glLineWidth(1f);
+                sr.end();
+            }
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
         actualizarHud();
         stage.act(delta);
         stage.draw();
+
+        // destello rojo al fallar: refuerza el aviso visual del contador
+        if (destello > 0f) {
+            destello = Math.max(0f, destello - delta * 1.8f);
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            sr.setProjectionMatrix(stage.getCamera().combined);
+            sr.begin(ShapeRenderer.ShapeType.Filled);
+            sr.setColor(1f, 0.16f, 0.22f, destello * 0.5f);
+            sr.rect(0f, 0f, Constantes.ANCHO, Constantes.ALTO);
+            sr.end();
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+        }
     }
 
     @Override

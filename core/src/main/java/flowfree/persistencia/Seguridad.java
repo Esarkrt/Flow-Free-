@@ -33,6 +33,14 @@ public final class Seguridad {
         return true;
     }
 
+    /** Comprueba que la sal y el hash de un perfil serializado sean hexadecimales validos. */
+    public static boolean formatoValido(String salHex, String hashHex) {
+        if (salHex == null || hashHex == null || salHex.length() % 2 != 0 || hashHex.length() != 64) return false;
+        for (int i = 0; i < salHex.length(); i++) if (Character.digit(salHex.charAt(i), 16) < 0) return false;
+        for (int i = 0; i < hashHex.length(); i++) if (Character.digit(hashHex.charAt(i), 16) < 0) return false;
+        return true;
+    }
+
     public static String nuevaSal() {
         byte[] s = new byte[16];
         RNG.nextBytes(s);
@@ -53,7 +61,13 @@ public final class Seguridad {
     /** Comparacion en tiempo constante. */
     public static boolean verificar(String clave, String salHex, String hashEsperado) {
         if (clave == null || salHex == null || hashEsperado == null) return false;
-        return MessageDigest.isEqual(hash(clave, salHex).getBytes(), hashEsperado.getBytes());
+        try {
+            return MessageDigest.isEqual(hash(clave, salHex).getBytes(), hashEsperado.getBytes());
+        } catch (IllegalArgumentException e) {
+            // perfil.dat danado (sal no hexadecimal): es un error de archivo, no un fallo de la aplicacion
+            System.err.println("[Seguridad] Sal invalida en el perfil: " + e);
+            return false;
+        }
     }
 
     private static String hex(byte[] b) {
@@ -63,8 +77,14 @@ public final class Seguridad {
     }
 
     private static byte[] deHex(String s) {
+        if (s == null || s.length() % 2 != 0) throw new IllegalArgumentException("Sal no hexadecimal");
         byte[] b = new byte[s.length() / 2];
-        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
+        for (int i = 0; i < b.length; i++) {
+            int alto = Character.digit(s.charAt(2 * i), 16);
+            int bajo = Character.digit(s.charAt(2 * i + 1), 16);
+            if (alto < 0 || bajo < 0) throw new IllegalArgumentException("Sal no hexadecimal");
+            b[i] = (byte) ((alto << 4) | bajo);
+        }
         return b;
     }
 }

@@ -48,9 +48,8 @@ public final class GestorUsuarios {
     private static File fStats(File c) { return new File(c, "estadisticas.dat"); }
 
     // ------------------------------------------------------------ registro
-    public static ResultadoRegistro registrar(String usuario, String nombre, String clave, String confirmacion) {
-        if (usuario == null || usuario.isEmpty() || nombre == null || nombre.trim().isEmpty()
-                || clave == null || clave.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
+    public static ResultadoRegistro registrar(String usuario, String clave, String confirmacion) {
+        if (usuario == null || usuario.isEmpty() || clave == null || clave.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
         if (!usuarioValido(usuario)) return ResultadoRegistro.USUARIO_INVALIDO;
         if (existeUsuario(usuario)) return ResultadoRegistro.USUARIO_EXISTE;
         if (!Seguridad.claveValida(clave)) return ResultadoRegistro.CLAVE_DEBIL;
@@ -58,7 +57,8 @@ public final class GestorUsuarios {
 
         File carpeta = new File(dirUsuarios(), usuario);
         String sal = Seguridad.nuevaSal();
-        Perfil perfil = new Perfil(usuario, nombre.trim(), sal, Seguridad.hash(clave, sal), AVATAR_POR_DEFECTO);
+        // No se pide nombre completo: el usuario es el nombre visible en el juego.
+        Perfil perfil = new Perfil(usuario, usuario, sal, Seguridad.hash(clave, sal), AVATAR_POR_DEFECTO);
         boolean ok = carpetaPartidas(carpeta).mkdirs()
                 && GestorArchivos.guardar(perfil, fPerfil(carpeta))
                 && GestorArchivos.guardar(new Preferencias(), fPrefs(carpeta))
@@ -78,6 +78,7 @@ public final class GestorUsuarios {
 
         Perfil perfil = GestorArchivos.cargar(fPerfil(carpeta), Perfil.class);
         if (perfil == null) return ResultadoLogin.ARCHIVO_DANADO;     // sin perfil no se puede verificar la clave
+        if (!Seguridad.formatoValido(perfil.getSal(), perfil.getHashClave())) return ResultadoLogin.ARCHIVO_DANADO;
         if (!Seguridad.verificar(clave, perfil.getSal(), perfil.getHashClave())) return ResultadoLogin.CLAVE_INCORRECTA;
 
         // los demas archivos se recrean si faltan o estan danados
@@ -86,6 +87,11 @@ public final class GestorUsuarios {
         Estadisticas stats = GestorArchivos.cargar(fStats(carpeta), Estadisticas.class);
         if (stats == null) { stats = new Estadisticas(); GestorArchivos.guardar(stats, fStats(carpeta)); }
         carpetaPartidas(carpeta).mkdirs();
+
+        // El idioma se guarda en el perfil (requisito 4.5.d); se sincroniza con las preferencias.
+        String idioma = "en".equals(perfil.getIdioma()) ? "en" : "es";
+        perfil.setIdioma(idioma);
+        prefs.setIdioma(idioma);
 
         perfil.setUltimaSesion(System.currentTimeMillis());
         GestorArchivos.guardar(perfil, fPerfil(carpeta));
@@ -98,26 +104,26 @@ public final class GestorUsuarios {
         if (!Sesion.activa()) return false;
         File c = Sesion.getCarpeta();
         Estadisticas est = Sesion.getEstadisticas();
-        boolean ok = GestorArchivos.guardar(Sesion.getPerfil(), fPerfil(c))
-                & GestorArchivos.guardar(Sesion.getPreferencias(), fPrefs(c));
+        Perfil per = Sesion.getPerfil();
+        Preferencias pre = Sesion.getPreferencias();
+        if (c == null || est == null || per == null || pre == null) return false;   // sesion cerrada mientras tanto
+        // Los setters de Perfil/Preferencias usan synchronized sobre el propio objeto: se serializa con el mismo candado.
+        boolean ok;
+        synchronized (per) { ok = GestorArchivos.guardar(per, fPerfil(c)); }
+        synchronized (pre) { ok &= GestorArchivos.guardar(pre, fPrefs(c)); }
         synchronized (est) {                       // otro hilo podria estar registrando una partida
             ok &= GestorArchivos.guardar(est, fStats(c));
         }
         return ok;
     }
 
-    public static void cerrarSesion() {
+    /** Mismo candado que guardarSesion(): el guardado en segundo plano nunca ve una sesion cerrada a medias. */
+    public static synchronized void cerrarSesion() {
         guardarSesion();
         Sesion.cerrar();
     }
 
     // ------------------------------------------------------------ cambios en la cuenta
-    public static boolean cambiarNombreCompleto(String nuevo) {
-        if (!Sesion.activa() || nuevo == null || nuevo.trim().isEmpty()) return false;
-        Sesion.getPerfil().setNombreCompleto(nuevo.trim());
-        return guardarSesion();
-    }
-
     public static boolean cambiarAvatar(String avatar) {
         if (!Sesion.activa() || avatar == null) return false;
         Sesion.getPerfil().setAvatar(avatar);
@@ -158,7 +164,7 @@ public final class GestorUsuarios {
     }
 
     /** Elimina la cuenta completa (carpeta del usuario) y cierra la sesion. */
-    public static boolean eliminarCuenta() {
+    public static synchronized boolean eliminarCuenta() {
         if (!Sesion.activa()) return false;
         File c = Sesion.getCarpeta();
         Sesion.cerrar();

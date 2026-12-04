@@ -1,7 +1,10 @@
 package flowfree.modelo;
 
-/** Una fila del ranking. */
+/**
+ * Una fila del ranking.
+ */
 public class EntradaRanking {
+
     public final String usuario;
     public final int puntaje;
     public final int nivelesCompletados;

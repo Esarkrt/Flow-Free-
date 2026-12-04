@@ -30,8 +30,9 @@ public class PantallaEstadisticas extends PantallaBase {
     protected void construirUI() {
         Table raiz = new Table();
         raiz.setFillParent(true);
-        raiz.top().pad(24);
-        raiz.add(crearTitulo(t("stats.titulo"))).colspan(2).padBottom(14).row();
+        raiz.top().pad(20);
+        raiz.add(crearTitulo(t("stats.titulo"))).colspan(2).padBottom(2).row();
+        raiz.add(crearPuntos(12f)).colspan(2).padBottom(12).row();
 
         raiz.add(crearBoton(t("stats.tab.mias"), () -> { verRanking = false; reconstruir(); })).width(185).height(48).pad(3);
         raiz.add(crearBoton(t("stats.tab.ranking"), () -> { verRanking = true; reconstruir(); })).width(185).height(48).pad(3).row();
@@ -68,8 +69,14 @@ public class PantallaEstadisticas extends PantallaBase {
                 contenido.add(l).width(370).left().padBottom(2).row();
             }
         }
-        raiz.add(contenido).colspan(2).padTop(14).expandY().top().row();
-        raiz.add(crearBoton(t("nivel.regresar"), () -> juego.nav.regresar())).colspan(2).width(320).height(52);
+        Table tarSombra = new Table();
+        tarSombra.setBackground(juego.sombra());
+        tarSombra.pad(3f);
+        Table tarjeta = crearTarjeta(new com.badlogic.gdx.graphics.Color(0.13f, 0.15f, 0.38f, 0.97f), 18f);
+        tarjeta.add(contenido).pad(6).expandY().top();
+        tarSombra.add(tarjeta).width(420f);
+        raiz.add(tarSombra).colspan(2).padTop(14).expandY().top().row();
+        raiz.add(crearBoton(t("nivel.regresar"), () -> juego.nav.regresar())).colspan(2).width(320).height(52).padTop(10);
         stage.addActor(raiz);
     }
 

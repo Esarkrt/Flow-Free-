@@ -1,7 +1,10 @@
 package flowfree.juego;
 
-/** Casilla de muro: bloqueada del todo. */
+/**
+ * Casilla de muro: bloqueada del todo.
+ */
 public class Muro extends ElementoJuego {
+
     private final int fila, columna;
 
     public Muro(int fila, int columna) {
@@ -16,5 +19,7 @@ public class Muro extends ElementoJuego {
     }
 
     @Override
-    public String getNombre() { return "Muro"; }
+    public String getNombre() {
+        return "Muro";
+    }
 }

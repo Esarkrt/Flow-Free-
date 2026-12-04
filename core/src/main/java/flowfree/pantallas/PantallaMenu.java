@@ -1,8 +1,10 @@
 package flowfree.pantallas;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.utils.Align;
 import flowfree.Main;
 import flowfree.modelo.Perfil;
 import flowfree.modelo.Sesion;
@@ -24,41 +26,75 @@ public class PantallaMenu extends PantallaBase {
         Perfil perfil = Sesion.getPerfil();
         Table raiz = new Table();
         raiz.setFillParent(true);
+        raiz.top().padTop(18f);
 
-        Table cabecera = new Table();
-        cabecera.add(Avatares.crear(juego, perfil.getAvatar(), perfil.getNombreCompleto())).size(64).padRight(14);
-        cabecera.add(new Label(perfil.getNombreCompleto() + "\n@" + perfil.getUsuario(), skin)).left();
-        raiz.add(cabecera).padBottom(24).row();
+        // cabecera con avatar y nombre
+        Table cabSombra = new Table();
+        cabSombra.setBackground(juego.sombra());
+        cabSombra.pad(3f);
+        Table cabecera = crearTarjeta(new Color(0.24f, 0.28f, 0.72f, 0.98f), 14f);
+        cabecera.add(Avatares.crear(juego, perfil.getAvatar(), perfil.getUsuario())).size(74f).padRight(14f);
+        Table datos = new Table();
+        Label nombre = new Label("@" + perfil.getUsuario(), skin);
+        nombre.setFontScale(1.28f);
+        nombre.setColor(1f, 1f, 1f, 1f);
+        Label saludo = new Label(t("app.tagline"), skin);
+        saludo.setFontScale(0.85f);
+        saludo.setColor(0.76f, 0.85f, 1f, 1f);
+        datos.add(nombre).left().row();
+        datos.add(saludo).left().padTop(3f);
+        cabecera.add(datos).left().expandX();
+        cabSombra.add(cabecera).width(400f);
+        raiz.add(cabSombra).width(406f).padBottom(16f).row();
 
-        raiz.add(crearTitulo(t("menu.titulo"))).padBottom(22).row();
+        // marca
+        Label titulo = new Label(t("app.titulo"), skin);
+        titulo.setFontScale(2.15f);
+        titulo.setColor(0.96f, 0.98f, 1f, 1f);
+        raiz.add(titulo).padBottom(2f).row();
+        raiz.add(crearPuntos(13f)).padBottom(16f).row();
+
+        // tarjeta de opciones
+        Table tarSombra = new Table();
+        tarSombra.setBackground(juego.sombra());
+        tarSombra.pad(4f);
+        Table tarjeta = crearTarjeta(new Color(0.13f, 0.15f, 0.38f, 0.97f), 20f);
+
+        tarjeta.add(crearBoton(t("menu.jugar"), () -> juego.nav.avanzar(new PantallaJugar(juego))))
+                .width(336f).height(64f).pad(5f).row();
+        tarjeta.add(crearBoton(t("menu.config"), () -> juego.nav.avanzar(new PantallaConfig(juego))))
+                .width(336f).height(64f).pad(5f).row();
+        tarjeta.add(crearBoton(t("menu.stats"), () -> juego.nav.avanzar(new PantallaEstadisticas(juego))))
+                .width(336f).height(64f).pad(5f).row();
+
         lblMensaje = new Label("", skin);
-        lblMensaje.setColor(1f, 0.85f, 0.4f, 1f);
+        lblMensaje.setColor(1f, 0.98f, 0.75f, 1f);
+        lblMensaje.setWrap(true);
+        lblMensaje.setAlignment(Align.center);
+        tarjeta.add(lblMensaje).width(330f).minHeight(30f).padTop(4f).row();
 
-        raiz.add(crearBoton(t("menu.jugar"), () -> juego.nav.avanzar(new PantallaJugar(juego))))
-                .width(320).height(58).pad(5).row();
-        raiz.add(crearBoton(t("menu.config"), () -> juego.nav.avanzar(new PantallaConfig(juego))))
-                .width(320).height(58).pad(5).row();
-        raiz.add(crearBoton(t("menu.stats"), () -> juego.nav.avanzar(new PantallaEstadisticas(juego))))
-                .width(320).height(58).pad(5).row();
-        raiz.add(lblMensaje).padTop(6).row();
+        tarSombra.add(tarjeta).width(400f);
+        raiz.add(tarSombra).width(406f).padBottom(12f).row();
 
+        // acciones secundarias
         Table abajo = new Table();
-        abajo.add(crearBoton(t("login.idioma"), () -> {
+        abajo.add(crearBotonSecundario(t("login.idioma"), () -> {
             Idiomas.cargar(Idiomas.getCodigo().equals("es") ? "en" : "es");
-            Sesion.getPreferencias().setIdioma(Idiomas.getCodigo());      // el idioma se guarda en el perfil
+            Sesion.getPreferencias().setIdioma(Idiomas.getCodigo());
             GestorUsuarios.guardarSesion();
             reconstruir();
-        })).width(155).height(50).pad(4);
-        abajo.add(crearBoton(t("menu.cerrar"), () -> {
+        })).width(170f).height(46f).pad(3f);
+        abajo.add(crearBotonSecundario(t("menu.cerrar"), () -> {
             GestorUsuarios.cerrarSesion();
             juego.nav.reiniciarCon(new PantallaLogin(juego));
-        })).width(155).height(50).pad(4).row();
-        abajo.add(crearBoton(t("menu.salir"), () -> Gdx.app.exit())).colspan(2).width(320).height(50).pad(4);
-        raiz.add(abajo).padTop(16);
+        })).width(170f).height(46f).pad(3f).row();
+        abajo.add(crearBotonSecundario(t("menu.salir"), () -> Gdx.app.exit()))
+                .colspan(2).width(340f).height(42f).padTop(2f);
+        raiz.add(abajo);
 
         stage.addActor(raiz);
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); }
+    protected String pistaMusica() { return pistaMenu(); } // menu: pista_7 (configurable antes, ahora fija)
 }
