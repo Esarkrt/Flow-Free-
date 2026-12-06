@@ -29,14 +29,15 @@ import flowfree.util.Idiomas;
 import java.io.File;
 
 public class Main extends Game {
+
     public Skin skin;
     public Navegador nav;
     public GestorAudio audio;
-    
+
     public final ColaMensajes mensajes = new ColaMensajes(2500);
-    
+
     public final flowfree.modelo.Preferencias prefsSinSesion = new flowfree.modelo.Preferencias();
-    private Texture blanco; 
+    private Texture blanco;
 
     @Override
     public void create() {
@@ -49,20 +50,19 @@ public class Main extends Game {
         estilizarSkin();
 
         GestorUsuarios.setRaiz(new File(Constantes.RAIZ_DATOS));
-        GestorUsuarios.inicializar();                       
+        GestorUsuarios.inicializar();
         cargarPrefsGlobal();
         Idiomas.cargar("es");
         audio = new GestorAudio();
         audio.setPrefsFallback(prefsSinSesion);
-        audio.iniciar();                                    
+        audio.iniciar();
         nav = new Navegador(this);
         nav.avanzar(new PantallaLogin(this));
     }
 
-    
     private Skin cargarSkin() {
         Skin s = new Skin(new TextureAtlas(Gdx.files.internal("ui/uiskin.atlas")));
-        for (String n : new String[] {"font-hd", "font-list-hd", "font-subtitle-hd", "font-window-hd"}) {
+        for (String n : new String[]{"font-hd", "font-list-hd", "font-subtitle-hd", "font-window-hd"}) {
             Texture t = new Texture(Gdx.files.internal("ui/" + n + ".png"), true);
             t.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
             s.add(n, t, Texture.class);
@@ -73,13 +73,16 @@ public class Main extends Game {
         return s;
     }
 
-    
     private void ajustarFuentes(Skin s) {
         ObjectMap<String, BitmapFont> fuentes = s.getAll(BitmapFont.class);
-        if (fuentes == null) return;
+        if (fuentes == null) {
+            return;
+        }
         IdentitySet<BitmapFont> vistas = new IdentitySet<>();
         for (BitmapFont f : fuentes.values()) {
-            if (!vistas.add(f)) continue;
+            if (!vistas.add(f)) {
+                continue;
+            }
             f.getData().setScale(1f / Fuentes.ESCALA_HD);
             for (TextureRegion r : f.getRegions()) {
                 r.getTexture().setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
@@ -95,8 +98,9 @@ public class Main extends Game {
                 if (p != null) {
                     prefsSinSesion.setVolumenMusica(p.getVolumenMusica());
                     prefsSinSesion.setVolumenEfectos(p.getVolumenEfectos());
-                    prefsSinSesion.setSilencio(p.isSilencio());
-                    prefsSinSesion.setMusicaActiva(p.isMusicaActiva());
+                    prefsSinSesion.setSilenciarEfectos(p.isSilenciarEfectos());
+                    prefsSinSesion.setSilenciarMusica(p.isSilenciarMusica());
+                    prefsSinSesion.setSilenciarTodo(p.isSilenciarTodo());
                     prefsSinSesion.setPistaMenu(p.getPistaMenu());
                     prefsSinSesion.setPistaMapa(p.getPistaMapa());
                 }
@@ -115,21 +119,22 @@ public class Main extends Game {
         }
     }
 
-    
     public Drawable fondo(Color c) {
         return new TextureRegionDrawable(new TextureRegion(blanco)).tint(c);
     }
 
-    
-    public Drawable panel(Color c) { return Estilos.panel(c, 20); }
+    public Drawable panel(Color c) {
+        return Estilos.panel(c, 20);
+    }
 
-    
-    public Drawable sombra() { return Estilos.sombra(24); }
+    public Drawable sombra() {
+        return Estilos.sombra(24);
+    }
 
-    
-    public Drawable redondeado(Color c, int radio) { return Estilos.redondeado(c, radio); }
+    public Drawable redondeado(Color c, int radio) {
+        return Estilos.redondeado(c, radio);
+    }
 
-    
     private void estilizarSkin() {
         TextButton.TextButtonStyle bt = skin.get(TextButton.TextButtonStyle.class);
         if (bt != null) {
@@ -150,11 +155,11 @@ public class Main extends Game {
 
     @Override
     public void dispose() {
-        nav.limpiar();                                      
-        GestorUsuarios.cerrarSesion();                      
+        nav.limpiar();
+        GestorUsuarios.cerrarSesion();
         guardarPrefsGlobal();
         super.dispose();
-        audio.cerrar();                                     
+        audio.cerrar();
         Avatares.liberar();
         Estilos.liberar();
         skin.dispose();

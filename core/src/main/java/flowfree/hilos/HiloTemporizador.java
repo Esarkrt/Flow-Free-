@@ -1,12 +1,12 @@
 package flowfree.hilos;
 
-/** Hilo del TEMPORIZADOR: lleva el tiempo del nivel (sin contar las pausas) y avisa cada segundo y cuando se agota. */
 public class HiloTemporizador extends HiloControlado {
+
     private final long limiteMs;                     // 0 = sin limite
     private final OyenteTiempo oyente;
     private final Object reloj = new Object();       // protege los campos de abajo
     private long acumuladoMs = 0;
-    private long ultimoNano = System.nanoTime();
+    private long ultimoNano;
     private int segundoAvisado = 0;
     private boolean agotado = false;
     private boolean enPausa = false;
@@ -18,13 +18,22 @@ public class HiloTemporizador extends HiloControlado {
     }
 
     @Override
+    protected void alIniciar() {
+        synchronized (reloj) {
+            ultimoNano = System.nanoTime();
+        }
+    }
+
+    @Override
     protected void ciclo() throws InterruptedException {
         Thread.sleep(40);
         int desde, hasta;
         boolean avisarAgotado = false;
         synchronized (reloj) {
             long ahora = System.nanoTime();
-            if (!enPausa) acumuladoMs += (ahora - ultimoNano) / 1_000_000L;
+            if (!enPausa) {
+                acumuladoMs += (ahora - ultimoNano) / 1_000_000L;
+            }
             ultimoNano = ahora;
             desde = segundoAvisado;
             hasta = (int) (acumuladoMs / 1000L);
@@ -34,15 +43,21 @@ public class HiloTemporizador extends HiloControlado {
                 avisarAgotado = true;
             }
         }
-        for (int s = desde + 1; s <= hasta; s++) oyente.alSegundo(s);     // fuera del candado
-        if (avisarAgotado) oyente.alAgotarse();
+        for (int s = desde + 1; s <= hasta; s++) {
+            oyente.alSegundo(s);     // fuera del candado
+        }
+        if (avisarAgotado) {
+            oyente.alAgotarse();
+        }
     }
 
     @Override
     public void pausar() {
         synchronized (reloj) {
             long ahora = System.nanoTime();
-            if (!enPausa) acumuladoMs += (ahora - ultimoNano) / 1_000_000L;
+            if (!enPausa) {
+                acumuladoMs += (ahora - ultimoNano) / 1_000_000L;
+            }
             ultimoNano = ahora;
             enPausa = true;
         }
@@ -58,7 +73,9 @@ public class HiloTemporizador extends HiloControlado {
         super.reanudar();
     }
 
-    /** Vuelve a contar desde cero (reiniciar el nivel). */
+    /**
+     * Vuelve a contar desde cero (reiniciar el nivel).
+     */
     public void reiniciarCuenta() {
         synchronized (reloj) {
             acumuladoMs = 0;
@@ -69,8 +86,12 @@ public class HiloTemporizador extends HiloControlado {
     }
 
     public long getMilisegundos() {
-        synchronized (reloj) { return acumuladoMs; }
+        synchronized (reloj) {
+            return acumuladoMs;
+        }
     }
 
-    public int getSegundos() { return (int) (getMilisegundos() / 1000L); }
+    public int getSegundos() {
+        return (int) (getMilisegundos() / 1000L);
+    }
 }

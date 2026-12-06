@@ -1,7 +1,7 @@
 package flowfree.hilos;
 
-/** Hilo de GUARDADO: ejecuta 'accion' cada cierto tiempo en segundo plano (autoguardado) sin congelar la pantalla. */
 public class HiloGuardado extends HiloControlado {
+
     private final long periodoMs;
     private final Runnable accion;
     private long acumulado = 0;
@@ -16,8 +16,15 @@ public class HiloGuardado extends HiloControlado {
     @Override
     protected void ciclo() throws InterruptedException {
         Thread.sleep(50);
+
+        if (estaPausado()) {
+            return;
+        }
+
         acumulado += 50;
-        if (acumulado < periodoMs) return;
+        if (acumulado < periodoMs) {
+            return;
+        }
         acumulado = 0;
         try {
             accion.run();
@@ -27,5 +34,7 @@ public class HiloGuardado extends HiloControlado {
         }
     }
 
-    public int getGuardados() { return guardados; }
+    public int getGuardados() {
+        return guardados;
+    }
 }

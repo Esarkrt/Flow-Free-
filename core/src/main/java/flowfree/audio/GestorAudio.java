@@ -77,28 +77,79 @@ public class GestorAudio implements ProcesadorAudio {
 
     private float volumenMusica() {
         Preferencias p = Sesion.getPreferencias();
+
         if (p == null) {
             p = prefsFallback;
         }
+
         if (p == null) {
             return 0.7f;
         }
-        float v = (p.isSilencio() || !p.isMusicaActiva()) ? 0f : p.getVolumenMusica();
+
+        if (p.isSilenciarTodo() || p.isSilenciarMusica()) {
+            return 0f;
+        }
+
+        float v = p.getVolumenMusica();
+
         if (pistaDeseada != null && pistaDeseada.startsWith("nivel_")) {
             v *= 0.45f;
         }
+
         return v;
+    }
+
+    public void actualizarPreferencias() {
+        Gdx.app.postRunnable(new Runnable() {
+            @Override
+            public void run() {
+                if (cerrado) {
+                    return;
+                }
+
+                Preferencias p = Sesion.getPreferencias();
+
+                if (p == null) {
+                    p = prefsFallback;
+                }
+
+                if (p == null) {
+                    return;
+                }
+
+                if (p.isSilenciarTodo() || p.isSilenciarEfectos()) {
+                    for (Sound s : sonidos.values()) {
+                        s.stop();
+                    }
+                }
+
+                aplicarVolumen(1f);
+            }
+        });
+    }
+
+    private Preferencias preferenciasActuales() {
+        Preferencias p = Sesion.getPreferencias();
+
+        return p != null ? p : prefsFallback;
     }
 
     private float volumenEfectos() {
         Preferencias p = Sesion.getPreferencias();
+
         if (p == null) {
             p = prefsFallback;
         }
+
         if (p == null) {
             return 0.8f;
         }
-        return p.isSilencio() ? 0f : p.getVolumenEfectos();
+
+        if (p.isSilenciarTodo() || p.isSilenciarEfectos()) {
+            return 0f;
+        }
+
+        return p.getVolumenEfectos();
     }
 
     @Override
@@ -222,33 +273,39 @@ public class GestorAudio implements ProcesadorAudio {
     private FileHandle resolverArchivoMusica(String pista) {
         String base = "audio/musica/";
 
-        
-        FileHandle fh = Gdx.files.internal(base + pista + ".mp3");
-        if (fh.exists()) {
-            return fh;
+        String[] candidatos = {
+            base + pista + ".mp3",
+            base + pista + ".wav",
+            base + pista.replaceAll("([A-Z])", " $1").trim() + ".mp3",
+            base + pista.replaceAll("([A-Z])", " $1").trim() + ".wav"
+        };
+
+        for (String ruta : candidatos) {
+            FileHandle fh = Gdx.files.internal(ruta);
+
+            if (fh.exists()) {
+                return fh;
+            }
         }
 
-        fh = Gdx.files.internal(base + pista + ".wav");
-        if (fh.exists()) {
-            return fh;
-        }
-
-        
         if (pista.startsWith("nivel_")) {
             String sufijo = pista.substring("nivel_".length()).trim();
-            fh = Gdx.files.internal(base + "Nivel " + sufijo + ".mp3");
-            if (fh.exists()) {
-                return fh;
-            }
 
-            fh = Gdx.files.internal(base + "Nivel " + sufijo + ".wav");
-            if (fh.exists()) {
-                return fh;
+            String[] niveles = {
+                base + "Nivel " + sufijo + ".mp3",
+                base + "Nivel " + sufijo + ".wav"
+            };
+
+            for (String ruta : niveles) {
+                FileHandle fh = Gdx.files.internal(ruta);
+
+                if (fh.exists()) {
+                    return fh;
+                }
             }
         }
 
-        
-        return Gdx.files.internal(base + "Nivel.mp3");
+        return Gdx.files.internal(base + pista + ".mp3");
     }
 
     private void aplicarVolumen(float f) {

@@ -33,6 +33,7 @@ import static flowfree.util.Idiomas.t;
 
 // Pantalla de nivel: dibuja y envía eventos al controlador.
 public class PantallaNivel extends PantallaBase {
+
     private final Partida partida;
     private final int numeroNivel;
     private final NivelBase nivel;
@@ -51,13 +52,16 @@ public class PantallaNivel extends PantallaBase {
     private int cursorF = 0, cursorC = 0;
     private boolean cursorEnTablero = false;
 
-    // lo que los hilos del juego le avisan a la pantalla (se llama desde OTROS hilos)
     private final OyenteNivel oyente = new OyenteNivel() {
         @Override
         public void alGanar(final ResumenNivel r) {
             Gdx.app.postRunnable(new Runnable() {
                 @Override
-                public void run() { if (!liberada) mostrarVictoria(r); }
+                public void run() {
+                    if (!liberada) {
+                        mostrarVictoria(r);
+                    }
+                }
             });
         }
 
@@ -65,7 +69,11 @@ public class PantallaNivel extends PantallaBase {
         public void alPerder(final String claveMotivo) {
             Gdx.app.postRunnable(new Runnable() {
                 @Override
-                public void run() { if (!liberada) mostrarDerrota(claveMotivo); }
+                public void run() {
+                    if (!liberada) {
+                        mostrarDerrota(claveMotivo);
+                    }
+                }
             });
         }
 
@@ -75,7 +83,11 @@ public class PantallaNivel extends PantallaBase {
             if (e == Efecto.FALLO) {
                 Gdx.app.postRunnable(new Runnable() {
                     @Override
-                    public void run() { if (!liberada) destello = 0.55f; }
+                    public void run() {
+                        if (!liberada) {
+                            destello = 0.55f;
+                        }
+                    }
                 });
             }
         }
@@ -93,9 +105,10 @@ public class PantallaNivel extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return Pistas.deNivel(numeroNivel); }
+    protected String pistaMusica() {
+        return Pistas.deNivel(numeroNivel);
+    }
 
-    // ---------------------------------------------------------------- interfaz (Scene2D)
     @Override
     protected void construirUI() {
         Table raiz = new Table();
@@ -114,7 +127,7 @@ public class PantallaNivel extends PantallaBase {
         lblMensaje.setColor(1f, 0.85f, 0.4f, 1f);
         lblMensaje.setAlignment(Align.center);
 
-        Table cabecera = new Table();       // nombre del jugador, su avatar y el boton de pausa
+        Table cabecera = new Table();
         cabecera.add(Avatares.crear(juego, Sesion.getPerfil().getAvatar(), Sesion.getPerfil().getUsuario())).size(44).padRight(10);
         cabecera.add(new Label("@" + Sesion.getPerfil().getUsuario(), skin)).left().expandX();
         cabecera.add(crearBoton(t("hud.pausa"), this::pausar)).width(110).height(44);
@@ -128,7 +141,7 @@ public class PantallaNivel extends PantallaBase {
         raiz.add(lblFallos).expandX();
         raiz.add(lblPuntaje).expandX().row();
         raiz.add(lblMensaje).colspan(3).padTop(4).row();
-        raiz.add().expandY().colspan(3).row();          // aqui se dibuja el tablero
+        raiz.add().expandY().colspan(3).row();
 
         Table abajo = new Table();
         abajo.center();
@@ -141,7 +154,9 @@ public class PantallaNivel extends PantallaBase {
     }
 
     private void actualizarHud() {
-        if (lblMovs == null) return;
+        if (lblMovs == null) {
+            return;
+        }
         lblMovs.setText(t("nivel.movimientos", controlador.getTablero().getMovimientos()));
         lblPct.setText(t("nivel.completado", controlador.getTablero().porcentaje()));
         lblTiempo.setText(t("nivel.tiempo", Formato.tiempo(controlador.getSegundosMostrados())));
@@ -163,11 +178,16 @@ public class PantallaNivel extends PantallaBase {
     }
 
     private void cerrarPanel() {
-        if (panel != null) { panel.remove(); panel = null; }
+        if (panel != null) {
+            panel.remove();
+            panel = null;
+        }
     }
 
     private void pausar() {
-        if (controlador.isTerminado() || controlador.isPausado()) return;
+        if (controlador.isTerminado() || controlador.isPausado()) {
+            return;
+        }
         controlador.pausar();                             // pausa los 3 hilos: el tiempo y la logica se detienen
         mostrarPausa(false);
     }
@@ -178,7 +198,10 @@ public class PantallaNivel extends PantallaBase {
         if (!audio) {
             p.add(crearTitulo(t("pausa.titulo"))).padBottom(24).row();
             p.add(crearBoton(t("pausa.reanudar"), this::reanudar)).width(320).height(56).pad(5).row();
-            p.add(crearBoton(t("pausa.reiniciar"), () -> { reiniciarNivel(); controlador.reanudar(); })).width(320).height(56).pad(5).row();
+            p.add(crearBoton(t("pausa.reiniciar"), () -> {
+                reiniciarNivel();
+                controlador.reanudar();
+            })).width(320).height(56).pad(5).row();
             p.add(crearBoton(t("pausa.audio"), () -> mostrarPausa(true))).width(320).height(56).pad(5).row();
             p.add(crearBoton(t("pausa.guardar"), this::guardarYSalir)).width(320).height(56).pad(5);
         } else {
@@ -186,23 +209,76 @@ public class PantallaNivel extends PantallaBase {
             p.add(crearTitulo(t("pausa.audio"))).padBottom(20).row();
             p.add(new Label(t("config.audio.musica", Math.round(pr.getVolumenMusica() * 100)), skin)).row();
             Table fm = new Table();
-            fm.add(crearBoton("-", () -> { pr.setVolumenMusica(redondear(pr.getVolumenMusica() - 0.1f)); GestorUsuarios.guardarSesion(); mostrarPausa(true); })).width(100).height(50).pad(4);
-            fm.add(crearBoton("+", () -> { pr.setVolumenMusica(redondear(pr.getVolumenMusica() + 0.1f)); GestorUsuarios.guardarSesion(); mostrarPausa(true); })).width(100).height(50).pad(4);
+            fm.add(crearBoton("-", () -> {
+                pr.setVolumenMusica(redondear(
+                        pr.getVolumenMusica() - 0.1f));
+
+                GestorUsuarios.guardarSesion();
+                juego.audio.actualizarPreferencias();
+                mostrarPausa(true);
+
+            })).width(100).height(50).pad(4);
+
+            fm.add(crearBoton("+", () -> {
+                pr.setVolumenMusica(redondear(
+                        pr.getVolumenMusica() + 0.1f));
+
+                GestorUsuarios.guardarSesion();
+                juego.audio.actualizarPreferencias();
+                mostrarPausa(true);
+
+            })).width(100).height(50).pad(4);
             p.add(fm).padBottom(14).row();
             p.add(new Label(t("config.audio.efectos", Math.round(pr.getVolumenEfectos() * 100)), skin)).row();
             Table fe = new Table();
-            fe.add(crearBoton("-", () -> { pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() - 0.1f)); GestorUsuarios.guardarSesion(); mostrarPausa(true); })).width(100).height(50).pad(4);
-            fe.add(crearBoton("+", () -> { pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() + 0.1f)); GestorUsuarios.guardarSesion(); mostrarPausa(true); })).width(100).height(50).pad(4);
+            fe.add(crearBoton("-", () -> {
+                pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() - 0.1f));
+                GestorUsuarios.guardarSesion();
+                mostrarPausa(true);
+            })).width(100).height(50).pad(4);
+            fe.add(crearBoton("+", () -> {
+                pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() + 0.1f));
+                GestorUsuarios.guardarSesion();
+                mostrarPausa(true);
+            })).width(100).height(50).pad(4);
             p.add(fe).padBottom(14).row();
-            p.add(crearBoton(t("config.audio.silencio") + (pr.isSilencio() ? "  [x]" : "  [ ]"),
-                    () -> { pr.setSilencio(!pr.isSilencio()); GestorUsuarios.guardarSesion(); mostrarPausa(true); })).width(320).height(50).pad(4).row();
+
+            p.add(crearBoton(t("config.audio.silenciar_efectos")
+                    + (pr.isSilenciarEfectos() ? "  [X]" : "  [ ]"),
+                    () -> {
+                        pr.setSilenciarEfectos(!pr.isSilenciarEfectos());
+                        GestorUsuarios.guardarSesion();
+                        juego.audio.actualizarPreferencias();
+                        mostrarPausa(true);
+                    })).width(320).height(46).pad(4).row();
+
+            p.add(crearBoton(t("config.audio.silenciar_musica")
+                    + (pr.isSilenciarMusica() ? "  [X]" : "  [ ]"),
+                    () -> {
+                        pr.setSilenciarMusica(!pr.isSilenciarMusica());
+                        GestorUsuarios.guardarSesion();
+                        juego.audio.actualizarPreferencias();
+                        mostrarPausa(true);
+                    })).width(320).height(46).pad(4).row();
+
+            p.add(crearBoton(t("config.audio.silenciar_todo")
+                    + (pr.isSilenciarTodo() ? "  [X]" : "  [ ]"),
+                    () -> {
+                        pr.setSilenciarTodo(!pr.isSilenciarTodo());
+                        GestorUsuarios.guardarSesion();
+                        juego.audio.actualizarPreferencias();
+                        mostrarPausa(true);
+                    })).width(320).height(46).pad(4).row();
+
             p.add(crearBoton(t("nivel.regresar"), () -> mostrarPausa(false))).width(320).height(52).padTop(14);
         }
         panel = p;
         stage.addActor(p);
     }
 
-    private static float redondear(float v) { return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f; }
+    private static float redondear(float v) {
+        return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f;
+    }
 
     private void reanudar() {
         cerrarPanel();
@@ -227,7 +303,10 @@ public class PantallaNivel extends PantallaBase {
         juego.nav.regresar();
     }
 
-    /** Al terminar el juego: estadisticas y ranking ya actualizados, con regreso directo al menu. */
+    /**
+     * Al terminar el juego: estadisticas y ranking ya actualizados, con regreso
+     * directo al menu.
+     */
     private void verEstadisticasFinales() {
         controlador.detener();
         Gdx.app.postRunnable(new Runnable() {
@@ -257,7 +336,9 @@ public class PantallaNivel extends PantallaBase {
         p.add(new Label(t("resultado.fallos", r.fallos), skin)).row();
         p.add(new Label(t("resultado.puntaje", r.puntaje), skin)).padTop(6).row();
         p.add(new Label(t("resultado.estrellas", r.estrellas), skin)).row();
-        if (r.nuevoRecord) p.add(etiqueta(t("resultado.record"), 1f, 0.85f, 0.2f)).width(360).padTop(8).row();
+        if (r.nuevoRecord) {
+            p.add(etiqueta(t("resultado.record"), 1f, 0.85f, 0.2f)).width(360).padTop(8).row();
+        }
         if (r.juegoCompletado) {
             p.add(etiqueta(t("resultado.completado"), 0.55f, 0.95f, 0.55f)).width(360).padTop(10).row();
             p.add(crearBoton(t("resultado.estadisticas"), this::verEstadisticasFinales)).width(320).height(56).padTop(10).row();
@@ -300,15 +381,31 @@ public class PantallaNivel extends PantallaBase {
     private final InputAdapter entrada = new InputAdapter() {
         @Override
         public boolean keyDown(int keycode) {
-            if (controlador.isTerminado() || controlador.isPausado()) return false;
-            if (!usarTeclado) return false;
-            if (keycode == Input.Keys.ESCAPE) { pausar(); return true; }
+            if (controlador.isTerminado() || controlador.isPausado()) {
+                return false;
+            }
+            if (!usarTeclado) {
+                return false;
+            }
+            if (keycode == Input.Keys.ESCAPE) {
+                pausar();
+                return true;
+            }
             int n = nivel.getTamano();
             boolean moved = false;
-            if (keycode == Input.Keys.LEFT) { cursorC = Math.max(0, cursorC - 1); moved = true; }
-            else if (keycode == Input.Keys.RIGHT) { cursorC = Math.min(n - 1, cursorC + 1); moved = true; }
-            else if (keycode == Input.Keys.UP) { cursorF = Math.max(0, cursorF - 1); moved = true; }
-            else if (keycode == Input.Keys.DOWN) { cursorF = Math.min(n - 1, cursorF + 1); moved = true; }
+            if (keycode == Input.Keys.LEFT) {
+                cursorC = Math.max(0, cursorC - 1);
+                moved = true;
+            } else if (keycode == Input.Keys.RIGHT) {
+                cursorC = Math.min(n - 1, cursorC + 1);
+                moved = true;
+            } else if (keycode == Input.Keys.UP) {
+                cursorF = Math.max(0, cursorF - 1);
+                moved = true;
+            } else if (keycode == Input.Keys.DOWN) {
+                cursorF = Math.min(n - 1, cursorF + 1);
+                moved = true;
+            }
             if (moved) {
                 cursorEnTablero = true;
                 if (trazando) {
@@ -337,10 +434,14 @@ public class PantallaNivel extends PantallaBase {
 
         @Override
         public boolean touchDown(int sx, int sy, int pointer, int button) {
-            if (controlador.isTerminado() || controlador.isPausado()) return false;
+            if (controlador.isTerminado() || controlador.isPausado()) {
+                return false;
+            }
             Vector2 v = stage.getViewport().unproject(new Vector2(sx, sy));
             int[] rc = geometria.celdaDe(v.x, v.y);
-            if (rc == null) return false;
+            if (rc == null) {
+                return false;
+            }
             cursorF = rc[0];
             cursorC = rc[1];
             cursorEnTablero = true;
@@ -353,7 +454,9 @@ public class PantallaNivel extends PantallaBase {
 
         @Override
         public boolean touchDragged(int sx, int sy, int pointer) {
-            if (!trazando) return false;
+            if (!trazando) {
+                return false;
+            }
             Vector2 v = stage.getViewport().unproject(new Vector2(sx, sy));
             int[] rc = geometria.celdaAjustada(v.x, v.y);
             if (rc[0] != ultimaF || rc[1] != ultimaC) {
@@ -368,7 +471,9 @@ public class PantallaNivel extends PantallaBase {
 
         @Override
         public boolean touchUp(int sx, int sy, int pointer, int button) {
-            if (!trazando) return false;
+            if (!trazando) {
+                return false;
+            }
             trazando = false;
             controlador.trazoFin();
             return true;

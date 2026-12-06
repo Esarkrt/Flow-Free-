@@ -1,14 +1,17 @@
 package flowfree.util;
 
 /**
- * Todos los textos del sistema en espanol e ingles, dentro del codigo (sin archivos de texto).
- * Los caracteres con tilde estan escritos como \\uXXXX para que no dependan de la codificacion del IDE.
+ * Todos los textos del sistema en espanol e ingles, dentro del codigo (sin
+ * archivos de texto). Los caracteres con tilde estan escritos como \\uXXXX para
+ * que no dependan de la codificacion del IDE.
  *
- * Para agregar un texto: la MISMA clave debe existir en ES y en EN.
- * Los parametros se escriben {0}, {1}... y NO se puede usar el apostrofe (').
+ * Para agregar un texto: la MISMA clave debe existir en ES y en EN. Los
+ * parametros se escriben {0}, {1}... y NO se puede usar el apostrofe (').
  */
 final class Textos {
-    private Textos() {}
+
+    private Textos() {
+    }
 
     static final String[][] ES = {
         {"app.titulo", "FLOW FREE"},
@@ -164,8 +167,9 @@ final class Textos {
         {"config.imagen.error", "No se pudo usar esa imagen"},
         {"config.audio.musica", "Volumen de la m\u00fasica: {0}%"},
         {"config.audio.efectos", "Volumen de los efectos: {0}%"},
-        {"config.audio.silencio", "Silenciar todo"},
-        {"config.audio.musica_activa", "M\u00fasica activada"},
+        {"config.audio.silenciar_efectos", "Silenciar efectos"},
+        {"config.audio.silenciar_musica", "Silenciar m\u00fasica"},
+        {"config.audio.silenciar_todo", "Silenciar todo"},
         {"config.audio.pista_menu", "M\u00fasica del men\u00fa: {0}"},
         {"config.audio.pista_mapa", "M\u00fasica del mapa: {0}"},
         {"config.audio.escuchar", "Escuchar"},
@@ -340,8 +344,9 @@ final class Textos {
         {"config.imagen.error", "That image could not be used"},
         {"config.audio.musica", "Music volume: {0}%"},
         {"config.audio.efectos", "Effects volume: {0}%"},
-        {"config.audio.silencio", "Mute everything"},
-        {"config.audio.musica_activa", "Music on"},
+        {"config.audio.silenciar_efectos", "Mute sound effects"},
+        {"config.audio.silenciar_musica", "Mute music"},
+        {"config.audio.silenciar_todo", "Mute all"},
         {"config.audio.pista_menu", "Menu music: {0}"},
         {"config.audio.pista_mapa", "Map music: {0}"},
         {"config.audio.escuchar", "Listen"},

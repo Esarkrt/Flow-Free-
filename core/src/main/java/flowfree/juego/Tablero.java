@@ -6,34 +6,20 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * Logica pura de Flow Free (sin libGDX): trazos, reglas, victoria y deshacer.
- *
- * Reglas: - Un camino avanza de casilla en casilla
- * (arriba/abajo/izquierda/derecha). - No puede cruzar una pared fina, un muro
- * ni el punto de otro color. - Trazar sobre otro camino lo corta (lo borra
- * desde esa casilla). - Pisar un obstaculo cancela el trazo y cuenta como
- * fallo. - Se gana con todas las parejas conectadas y todas las casillas libres
- * ocupadas.
- *
- * Estructuras: PILA (Deque) para deshacer trazos y RECURSIVIDAD para comprobar
- * que una pareja esta conectada.
- */
 public class Tablero {
 
-    // resultados de moverA
     public static final int IGNORADO = 0, AVANZO = 1, INVALIDO = 2, OBSTACULO = 3, COMPLETO = 4;
 
     private final NivelBase nivel;
     private final int n;
     private final int k;
-    private final int[][] extremos;          // [color] = {f1,c1,f2,c2}
-    private final int[][] dueno;             // color que ocupa la casilla, -1 = vacia
-    private final boolean[][] bloqueada;     // muros y obstaculos (casillas)
+    private final int[][] extremos;
+    private final int[][] dueno;
+    private final boolean[][] bloqueada;
     private final boolean[][] esObstaculo;
     private final List<List<int[]>> caminos = new ArrayList<>();
     private final boolean[] conectado;
-    private final int[][][] obstaculosMoviles;   // ciclo de posiciones de cada obstaculo movil
+    private final int[][][] obstaculosMoviles;
     private final int[] indiceMovil;
     private float relojMoviles = 0f;
 
@@ -41,9 +27,9 @@ public class Tablero {
     private boolean cambio = false;
     private int movimientos = 0;
     private int fallos = 0;
-    private int falloF = -1, falloC = -1;      // ultima casilla bloqueada contada en este trazo
+    private int falloF = -1, falloC = -1;
 
-    private final Deque<Estado> pilaDeshacer = new ArrayDeque<>();   // PILA
+    private final Deque<Estado> pilaDeshacer = new ArrayDeque<>();
     private int limiteDeshacer = 100;
 
     private static final class Estado {
@@ -94,7 +80,6 @@ public class Tablero {
         reiniciar();
     }
 
-    // ------------------------------------------------------------------ estado
     public final synchronized void reiniciar() {
         for (int[] fila : dueno) {
             java.util.Arrays.fill(fila, -1);
@@ -120,9 +105,6 @@ public class Tablero {
         return r >= 0 && r < n && c >= 0 && c < n;
     }
 
-    /**
-     * Color del extremo en (r,c), o -1 si no es un punto.
-     */
     public synchronized int colorExtremo(int r, int c) {
         for (int i = 0; i < k; i++) {
             if ((extremos[i][0] == r && extremos[i][1] == c) || (extremos[i][2] == r && extremos[i][3] == c)) {
@@ -151,10 +133,6 @@ public class Tablero {
         movimientos = e.movimientos;
     }
 
-    // ------------------------------------------------------------------ trazo
-    /**
-     * Empieza un trazo en (r,c). Devuelve false si ahi no hay nada que trazar.
-     */
     public synchronized boolean iniciarTrazo(int r, int c) {
         if (!dentro(r, c) || activo >= 0) {
             return false;
@@ -194,9 +172,6 @@ public class Tablero {
         return true;
     }
 
-    /**
-     * Mueve la cabeza del trazo a la casilla vecina (r,c).
-     */
     public synchronized int moverA(int r, int c) {
         if (activo < 0 || !dentro(r, c)) {
             return IGNORADO;
@@ -261,19 +236,11 @@ public class Tablero {
         return AVANZO;
     }
 
-    /**
-     * Intento de cruzar una pared o un punto ajeno: cuenta UN fallo por casilla
-     * bloqueada distinta.
-     */
     private int invalido(int r, int c) {
         contarFallo(r, c);
         return INVALIDO;
     }
 
-    /**
-     * Cuenta el fallo solo si es una casilla distinta de la ultima contada en
-     * este mismo trazo.
-     */
     private void contarFallo(int r, int c) {
         if (r != falloF || c != falloC) {
             fallos++;
@@ -282,9 +249,6 @@ public class Tablero {
         }
     }
 
-    /**
-     * Termina el trazo. Si cambio algo, cuenta como un movimiento.
-     */
     public synchronized void terminarTrazo() {
         if (activo < 0) {
             return;
@@ -298,9 +262,6 @@ public class Tablero {
         cambio = false;
     }
 
-    /**
-     * Descarta el trazo en curso (por ejemplo, al pisar un obstaculo).
-     */
     private void cancelarTrazo() {
         if (!pilaDeshacer.isEmpty()) {
             int mov = movimientos;
@@ -311,19 +272,12 @@ public class Tablero {
         cambio = false;
     }
 
-    /**
-     * Aborta el trazo en curso (por ejemplo, al pausar): vuelve al estado
-     * anterior al trazo.
-     */
     public synchronized void cancelarTrazoActual() {
         if (activo >= 0) {
             cancelarTrazo();
         }
     }
 
-    /**
-     * Deshace el ultimo trazo (saca de la pila).
-     */
     public synchronized boolean deshacer() {
         if (activo >= 0 || pilaDeshacer.isEmpty()) {
             return false;
@@ -336,10 +290,6 @@ public class Tablero {
         return !pilaDeshacer.isEmpty() && activo < 0;
     }
 
-    /**
-     * Copia de los trazos actuales para guardarlos en la partida
-     * (serializacion).
-     */
     public synchronized int[][][] getTrazos() {
         int[][][] copia = new int[k][][];
         for (int i = 0; i < k; i++) {
@@ -352,10 +302,6 @@ public class Tablero {
         return copia;
     }
 
-    /**
-     * Recupera un tablero guardado repitiendo sus trazos con las mismas reglas
-     * del juego.
-     */
     public synchronized void cargarTrazos(int[][][] trazos, int fallosGuardados, int movimientosGuardados) {
         reiniciar();
         if (trazos == null) {
@@ -377,18 +323,13 @@ public class Tablero {
             }
             terminarTrazo();
         }
-        pilaDeshacer.clear();                 // el historial de deshacer no se guarda; el tablero si
+        pilaDeshacer.clear();
         fallos = Math.max(0, fallosGuardados);
         movimientos = Math.max(0, movimientosGuardados);
     }
 
-    // ------------------------------------------------------------------ obstaculos moviles
     private static final float SEGUNDOS_POR_PASO = 2.5f;
 
-    /**
-     * Avanza los obstaculos moviles. Llamarlo solo desde el hilo grafico, con
-     * el nivel pausado no se llama.
-     */
     public synchronized void actualizarObstaculos(float delta) {
         if (obstaculosMoviles.length == 0) {
             return;
@@ -413,9 +354,6 @@ public class Tablero {
         }
     }
 
-    /**
-     * Posiciones actuales de los obstaculos moviles (copias, para dibujarlos).
-     */
     public synchronized int[][] getPosicionesObstaculosMoviles() {
         int[][] pos = new int[indiceMovil.length][];
         for (int i = 0; i < indiceMovil.length; i++) {
@@ -424,7 +362,6 @@ public class Tablero {
         return pos;
     }
 
-    // ------------------------------------------------------------------ edicion de caminos
     private int indiceEn(List<int[]> cam, int r, int c) {
         for (int i = 0; i < cam.size(); i++) {
             if (cam.get(i)[0] == r && cam.get(i)[1] == c) {
@@ -435,8 +372,7 @@ public class Tablero {
     }
 
     /**
-     * Quita del camino 'col' todas las casillas desde 'desde' hasta el final.
-     * Los puntos conservan su dueno.
+     * no.
      */
     private void recortarDesde(int col, int desde) {
         List<int[]> cam = caminos.get(col);
@@ -460,14 +396,9 @@ public class Tablero {
         cambio = true;
     }
 
-    // ------------------------------------------------------------------ consultas
-    /**
-     * RECURSIVA: hay una cadena de casillas del color 'col' desde (r,c) hasta
-     * 'meta'?
-     */
     private boolean conecta(int r, int c, int col, int[] meta, boolean[][] vis) {
         if (r == meta[0] && c == meta[1]) {
-            return true;             // condicion de parada
+            return true;
         }
         vis[r][c] = true;
         int[] dr = {1, -1, 0, 0}, dc = {0, 0, 1, -1};
@@ -514,20 +445,50 @@ public class Tablero {
     }
 
     public synchronized int porcentaje() {
-        int libres = nivel.getCasillasLibres();       // casillas que deben quedar ocupadas
-        int base = 2 * k;                              // los extremos ya cuentan como ocupados al iniciar
-        int objetivo = libres - base;                  // casillas de tubo que realmente hay que rellenar
-        if (objetivo <= 0) {
+
+        if (victoria()) {
             return 100;
         }
+
+        int libres = nivel.getCasillasLibres();
+        int base = 2 * k;
+        int objetivo = libres - base;
+
+        if (objetivo <= 0) {
+            return 0;
+        }
+
         int ocupadas = casillasOcupadas() - base;
-        if (ocupadas < 0) ocupadas = 0;
-        if (ocupadas > objetivo) ocupadas = objetivo;
-        return ocupadas * 100 / objetivo;
+
+        if (ocupadas < 0) {
+            ocupadas = 0;
+        }
+
+        if (ocupadas > objetivo) {
+            ocupadas = objetivo;
+        }
+
+        int porcentaje = ocupadas * 100 / objetivo;
+
+        return Math.min(99, porcentaje);
     }
 
     public synchronized boolean victoria() {
-        return parejasConectadas() == k && casillasOcupadas() == nivel.getCasillasLibres();
+
+        
+        for (int i = 0; i < k; i++) {
+            if (!conectado[i]) {
+                return false;
+            }
+        }
+
+        
+        if (parejasConectadas() != k) {
+            return false;
+        }
+
+        
+        return casillasOcupadas() == nivel.getCasillasLibres();
     }
 
     public synchronized NivelBase getNivel() {

@@ -2,15 +2,15 @@ package flowfree.modelo;
 
 import java.io.Serializable;
 
-
 public class Preferencias implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     private float volumenMusica = 0.35f;
     private float volumenEfectos = 0.7f;
-    private boolean silencio = false;
-    private boolean musicaActiva = true;
+    private boolean silenciarEfectos = false;
+    private boolean silenciarMusica = false;
+    private boolean silenciarTodo = false;
 
     private String pistaMenu = "Menu1";
     private String pistaMapa = "Menu1";
@@ -34,22 +34,6 @@ public class Preferencias implements Serializable {
         volumenEfectos = Math.max(0f, Math.min(1f, v));
     }
 
-    public synchronized boolean isSilencio() {
-        return silencio;
-    }
-
-    public synchronized void setSilencio(boolean s) {
-        silencio = s;
-    }
-
-    public synchronized boolean isMusicaActiva() {
-        return musicaActiva;
-    }
-
-    public synchronized void setMusicaActiva(boolean m) {
-        musicaActiva = m;
-    }
-
     public synchronized String getPistaMenu() {
         if (pistaMenu == null
                 || !flowfree.audio.Pistas.esValida(pistaMenu)) {
@@ -57,6 +41,30 @@ public class Preferencias implements Serializable {
         }
 
         return pistaMenu;
+    }
+
+    public synchronized boolean isSilenciarEfectos() {
+        return silenciarEfectos;
+    }
+
+    public synchronized void setSilenciarEfectos(boolean valor) {
+        silenciarEfectos = valor;
+    }
+
+    public synchronized boolean isSilenciarMusica() {
+        return silenciarMusica;
+    }
+
+    public synchronized void setSilenciarMusica(boolean valor) {
+        silenciarMusica = valor;
+    }
+
+    public synchronized boolean isSilenciarTodo() {
+        return silenciarTodo;
+    }
+
+    public synchronized void setSilenciarTodo(boolean valor) {
+        silenciarTodo = valor;
     }
 
     public synchronized void setPistaMenu(String p) {

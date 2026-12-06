@@ -7,7 +7,7 @@ package flowfree.niveles;
 public class Nivel2 extends NivelBase {
 
     public Nivel2() {
-        super(2, 6, 25, 3);
+        super(2, 6, 150, 3);
     }
 
     @Override
