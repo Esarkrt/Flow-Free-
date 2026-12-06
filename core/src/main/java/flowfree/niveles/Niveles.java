@@ -5,7 +5,7 @@ package flowfree.niveles;
  */
 public final class Niveles {
 
-    public static final int TOTAL = 5;
+    public static final int TOTAL = 8;
 
     private Niveles() {
     }
@@ -22,6 +22,12 @@ public final class Niveles {
                 return new Nivel4();
             case 5:
                 return new Nivel5();
+            case 6:
+                return new Nivel6();
+            case 7:
+                return new Nivel7();
+            case 8:
+                return new Nivel8();
             default:
                 throw new IllegalArgumentException("Nivel inexistente: " + numero);
         }

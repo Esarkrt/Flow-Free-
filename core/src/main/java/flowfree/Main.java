@@ -5,12 +5,17 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Texture.TextureFilter;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.IdentitySet;
+import com.badlogic.gdx.utils.ObjectMap;
 import flowfree.audio.GestorAudio;
 import flowfree.eventos.ColaMensajes;
 import flowfree.pantallas.Navegador;
@@ -19,6 +24,7 @@ import flowfree.persistencia.GestorUsuarios;
 import flowfree.util.Avatares;
 import flowfree.util.Constantes;
 import flowfree.util.Estilos;
+import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import java.io.File;
 
@@ -26,15 +32,15 @@ public class Main extends Game {
     public Skin skin;
     public Navegador nav;
     public GestorAudio audio;
-    /** Cola de mensajes en pantalla ("nivel desbloqueado", "nuevo record"...): se muestran uno tras otro. */
+    
     public final ColaMensajes mensajes = new ColaMensajes(2500);
-    /** Preferencias temporales antes de iniciar sesión (para volumen en Login/Registro). */
+    
     public final flowfree.modelo.Preferencias prefsSinSesion = new flowfree.modelo.Preferencias();
-    private Texture blanco;     // 1x1 blanco: sirve para pintar fondos de cualquier color
+    private Texture blanco; 
 
     @Override
     public void create() {
-        skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
+        skin = cargarSkin();
         Pixmap pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);
         pm.fill();
@@ -43,14 +49,42 @@ public class Main extends Game {
         estilizarSkin();
 
         GestorUsuarios.setRaiz(new File(Constantes.RAIZ_DATOS));
-        GestorUsuarios.inicializar();                       // verifica que exista la carpeta de datos
+        GestorUsuarios.inicializar();                       
         cargarPrefsGlobal();
         Idiomas.cargar("es");
         audio = new GestorAudio();
         audio.setPrefsFallback(prefsSinSesion);
-        audio.iniciar();                                    // arranca el hilo de audio
+        audio.iniciar();                                    
         nav = new Navegador(this);
         nav.avanzar(new PantallaLogin(this));
+    }
+
+    
+    private Skin cargarSkin() {
+        Skin s = new Skin(new TextureAtlas(Gdx.files.internal("ui/uiskin.atlas")));
+        for (String n : new String[] {"font-hd", "font-list-hd", "font-subtitle-hd", "font-window-hd"}) {
+            Texture t = new Texture(Gdx.files.internal("ui/" + n + ".png"), true);
+            t.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+            s.add(n, t, Texture.class);
+            s.add(n, new TextureRegion(t), TextureRegion.class);
+        }
+        s.load(Gdx.files.internal("ui/uiskin.json"));
+        ajustarFuentes(s);
+        return s;
+    }
+
+    
+    private void ajustarFuentes(Skin s) {
+        ObjectMap<String, BitmapFont> fuentes = s.getAll(BitmapFont.class);
+        if (fuentes == null) return;
+        IdentitySet<BitmapFont> vistas = new IdentitySet<>();
+        for (BitmapFont f : fuentes.values()) {
+            if (!vistas.add(f)) continue;
+            f.getData().setScale(1f / Fuentes.ESCALA_HD);
+            for (TextureRegion r : f.getRegions()) {
+                r.getTexture().setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+            }
+        }
     }
 
     private void cargarPrefsGlobal() {
@@ -81,21 +115,21 @@ public class Main extends Game {
         }
     }
 
-    /** Un rectangulo liso del color indicado (admite transparencia). */
+    
     public Drawable fondo(Color c) {
         return new TextureRegionDrawable(new TextureRegion(blanco)).tint(c);
     }
 
-    /** Tarjeta redondeada con degradado y borde, estilo "app movil". */
+    
     public Drawable panel(Color c) { return Estilos.panel(c, 20); }
 
-    /** Sombra redondeada para poner detras de una tarjeta. */
+    
     public Drawable sombra() { return Estilos.sombra(24); }
 
-    /** Boton redondeado (se usa tambien para las celdas de avatares y los paneles de pausa). */
+    
     public Drawable redondeado(Color c, int radio) { return Estilos.redondeado(c, radio); }
 
-    /** Aplica el estilo redondeado a los botones y campos de texto del skin. */
+    
     private void estilizarSkin() {
         TextButton.TextButtonStyle bt = skin.get(TextButton.TextButtonStyle.class);
         if (bt != null) {
@@ -116,11 +150,11 @@ public class Main extends Game {
 
     @Override
     public void dispose() {
-        nav.limpiar();                                      // primero se detienen los hilos de nivel y se guarda su partida
-        GestorUsuarios.cerrarSesion();                      // luego se cierra la sesion con todos los datos guardados
+        nav.limpiar();                                      
+        GestorUsuarios.cerrarSesion();                      
         guardarPrefsGlobal();
         super.dispose();
-        audio.cerrar();                                     // detiene el hilo de audio y libera la musica
+        audio.cerrar();                                     
         Avatares.liberar();
         Estilos.liberar();
         skin.dispose();

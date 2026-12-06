@@ -1,19 +1,19 @@
 {
 com.badlogic.gdx.graphics.g2d.BitmapFont: {
   default: {
-    file: font.fnt
+    file: font-hd.fnt
   }
   font: {
-    file: font.fnt
+    file: font-hd.fnt
   }
   list: {
-    file: font-list.fnt
+    file: font-list-hd.fnt
   }
   subtitle: {
-    file: font-subtitle.fnt
+    file: font-subtitle-hd.fnt
   }
   window: {
-    file: font-window.fnt
+    file: font-window-hd.fnt
   }
 }
 com.badlogic.gdx.graphics.Color: {

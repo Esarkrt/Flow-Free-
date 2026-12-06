@@ -4,10 +4,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/**
- * COLA de efectos de sonido y ordenes de musica: se reproducen en orden sin
- * bloquear el juego.
- */
+
 public class ColaAudio {
 
     private final BlockingQueue<ComandoAudio> cola = new LinkedBlockingQueue<>();

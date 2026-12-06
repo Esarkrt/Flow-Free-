@@ -7,9 +7,10 @@ import com.badlogic.gdx.utils.Align;
 import flowfree.Main;
 import flowfree.modelo.Partida;
 import flowfree.persistencia.GestorPartidas;
+import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-/** Jugar: tipos, nueva partida, cargar partida o eliminar (hasta 3 partidas por usuario). */
+// Pantalla Jugar: nuevas/cargar/eliminar partidas.
 public class PantallaJugar extends PantallaBase {
     private Label lblMensaje;
     private TextButton btnEliminar;
@@ -37,7 +38,7 @@ public class PantallaJugar extends PantallaBase {
         tarjeta.add(titu).padBottom(4f).row();
         Label subt = new Label(t("jugar.tipos"), skin);
         subt.setColor(0.80f, 0.92f, 1f, 1f);
-        subt.setFontScale(1.08f);
+        subt.setFontScale(Fuentes.escala(1.08f));
         tarjeta.add(subt).padBottom(16f).row();
 
         tarjeta.add(crearBoton(t("jugar.nueva"), this::nueva)).width(324f).height(64f).pad(6f).row();

@@ -2,7 +2,7 @@ package flowfree.util;
 
 import com.badlogic.gdx.graphics.Color;
 
-/** Medidas virtuales (formato celular, vertical 9:16) y valores generales. */
+// Medidas virtuales y constantes generales.
 public final class Constantes {
     public static final float ANCHO = 480;
     public static final float ALTO = 854;

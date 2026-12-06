@@ -36,7 +36,17 @@ public class Perfil implements Serializable {
         this.usuario = usuario;
     }
 
-    // 'nombreCompleto' solo se conserva por compatibilidad con perfiles serializados antiguos; ya no se usa.
+    // Nombre visible del jugador (el usuario de la cuenta no se puede cambiar).
+    public synchronized String getNombreCompleto() {
+        return nombreCompleto == null || nombreCompleto.trim().isEmpty() ? usuario : nombreCompleto;
+    }
+
+    public synchronized void setNombreCompleto(String nombre) {
+        if (nombre != null && !nombre.trim().isEmpty()) {
+            nombreCompleto = nombre.trim();
+        }
+    }
+
     public synchronized String getSal() {
         return sal;
     }

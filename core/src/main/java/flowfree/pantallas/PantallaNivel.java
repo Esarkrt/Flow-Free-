@@ -28,12 +28,10 @@ import flowfree.persistencia.GestorUsuarios;
 import flowfree.util.Avatares;
 import flowfree.util.Constantes;
 import flowfree.util.Formato;
+import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-/**
- * Pantalla de juego. El hilo grafico solo dibuja y ENCOLA los eventos del dedo; la logica, el tiempo y el
- * autoguardado corren en sus propios hilos (ControladorNivel). Lo que cambia la interfaz vuelve al hilo grafico con postRunnable.
- */
+// Pantalla de nivel: dibuja y envía eventos al controlador.
 public class PantallaNivel extends PantallaBase {
     private final Partida partida;
     private final int numeroNivel;
@@ -105,7 +103,7 @@ public class PantallaNivel extends PantallaBase {
         raiz.top().pad(10);
 
         lblNivel = new Label(t("nivel.titulo", numeroNivel), skin);
-        lblNivel.setFontScale(1.3f);
+        lblNivel.setFontScale(Fuentes.escala(1.3f));
         lblMovs = new Label("", skin);
         lblPct = new Label("", skin);
         lblTiempo = new Label("", skin);

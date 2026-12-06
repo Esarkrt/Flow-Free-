@@ -10,10 +10,11 @@ import flowfree.modelo.Perfil;
 import flowfree.modelo.Sesion;
 import flowfree.persistencia.GestorUsuarios;
 import flowfree.util.Avatares;
+import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-/** Menu principal: nombre y avatar del usuario y las opciones del juego. */
+// Menú principal.
 public class PantallaMenu extends PantallaBase {
     private Label lblMensaje;
 
@@ -33,13 +34,13 @@ public class PantallaMenu extends PantallaBase {
         cabSombra.setBackground(juego.sombra());
         cabSombra.pad(3f);
         Table cabecera = crearTarjeta(new Color(0.24f, 0.28f, 0.72f, 0.98f), 14f);
-        cabecera.add(Avatares.crear(juego, perfil.getAvatar(), perfil.getUsuario())).size(74f).padRight(14f);
+        cabecera.add(Avatares.crear(juego, perfil.getAvatar(), perfil.getNombreCompleto())).size(74f).padRight(14f);
         Table datos = new Table();
-        Label nombre = new Label("@" + perfil.getUsuario(), skin);
-        nombre.setFontScale(1.28f);
+        Label nombre = new Label(perfil.getNombreCompleto(), skin);
+        nombre.setFontScale(Fuentes.escala(1.28f));
         nombre.setColor(1f, 1f, 1f, 1f);
-        Label saludo = new Label(t("app.tagline"), skin);
-        saludo.setFontScale(0.85f);
+        Label saludo = new Label("@" + perfil.getUsuario(), skin);
+        saludo.setFontScale(Fuentes.escala(0.85f));
         saludo.setColor(0.76f, 0.85f, 1f, 1f);
         datos.add(nombre).left().row();
         datos.add(saludo).left().padTop(3f);
@@ -49,7 +50,7 @@ public class PantallaMenu extends PantallaBase {
 
         // marca
         Label titulo = new Label(t("app.titulo"), skin);
-        titulo.setFontScale(2.15f);
+        titulo.setFontScale(Fuentes.escala(2.15f));
         titulo.setColor(0.96f, 0.98f, 1f, 1f);
         raiz.add(titulo).padBottom(2f).row();
         raiz.add(crearPuntos(13f)).padBottom(16f).row();
@@ -81,6 +82,7 @@ public class PantallaMenu extends PantallaBase {
         abajo.add(crearBotonSecundario(t("login.idioma"), () -> {
             Idiomas.cargar(Idiomas.getCodigo().equals("es") ? "en" : "es");
             Sesion.getPreferencias().setIdioma(Idiomas.getCodigo());
+            Sesion.getPerfil().setIdioma(Idiomas.getCodigo());   // requisito 4.5.d
             GestorUsuarios.guardarSesion();
             reconstruir();
         })).width(170f).height(46f).pad(3f);
@@ -96,5 +98,5 @@ public class PantallaMenu extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); } // menu: pista_7 (configurable antes, ahora fija)
+    protected String pistaMusica() { return pistaMenu(); } // usa la pista de menu elegida en Configuracion
 }

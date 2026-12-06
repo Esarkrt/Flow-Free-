@@ -1,5 +1,7 @@
 package flowfree.modelo;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 
 /**
@@ -11,14 +13,14 @@ import java.io.Serializable;
 public class Partida implements Serializable {
 
     private static final long serialVersionUID = 1L;
-    public static final int TOTAL_NIVELES = 5;
+    public static final int TOTAL_NIVELES = 8;
     public static final int VIDAS_INICIALES = 10;
 
     private final int slot;
     private final long fechaCreacion;
     private long fechaGuardado;
-    private final int[] estrellas = new int[TOTAL_NIVELES];   // 0 = sin completar
-    private final int[] puntajes = new int[TOTAL_NIVELES];    // mejor puntaje de cada nivel
+    private int[] estrellas = new int[TOTAL_NIVELES];   // 0 = sin completar
+    private int[] puntajes = new int[TOTAL_NIVELES];    // mejor puntaje de cada nivel
     private int vidas = VIDAS_INICIALES;                      // vidas que quedaron en el ultimo intento
     private long tiempoSeg = 0;
 
@@ -33,6 +35,13 @@ public class Partida implements Serializable {
         this.slot = slot;
         this.fechaCreacion = System.currentTimeMillis();
         this.fechaGuardado = fechaCreacion;
+    }
+
+    // Las partidas antiguas guardadas con 5 niveles se amplian a 8 al cargarlas.
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        estrellas = java.util.Arrays.copyOf(estrellas == null ? new int[0] : estrellas, TOTAL_NIVELES);
+        puntajes = java.util.Arrays.copyOf(puntajes == null ? new int[0] : puntajes, TOTAL_NIVELES);
     }
 
     public synchronized int getSlot() {

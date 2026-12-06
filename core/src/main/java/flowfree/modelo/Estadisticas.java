@@ -1,5 +1,7 @@
 package flowfree.modelo;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,10 +15,12 @@ public class Estadisticas implements Serializable {
     private static final int MAX_HISTORIAL = 200;
 
     private int partidasJugadas;
-    private int nivelesCompletados;
+    private int nivelesCompletados;          // compatibilidad con archivos antiguos
     private long tiempoTotalSeg;
     private int puntajeGeneral;
-    private final List<RegistroPartida> historial = new ArrayList<>();
+    private List<RegistroPartida> historial = new ArrayList<>();
+    private boolean[] nivelesUnicos;         // nivel completado al menos una vez
+    private int victorias;                   // intentos ganados (para el promedio)
 
     public synchronized void registrar(RegistroPartida r) {
         historial.add(r);
@@ -25,9 +29,55 @@ public class Estadisticas implements Serializable {
         }
         partidasJugadas++;
         if (r.victoria) {
-            nivelesCompletados++;
+            victorias++;
+            if (r.nivel >= 1 && r.nivel <= Partida.TOTAL_NIVELES) {
+                asegurarNivelesUnicos();
+                nivelesUnicos[r.nivel - 1] = true;
+            }
         }
+        nivelesCompletados = contarNivelesUnicos();
         tiempoTotalSeg += r.tiempoSeg;
+    }
+
+    // Las estadisticas antiguas solo traen el historial: de ahi se deducen los niveles unicos.
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        if (historial == null) historial = new ArrayList<>();   // archivos muy antiguos
+        asegurarNivelesUnicos();
+        int victoriasHistorial = 0;
+        if (historial != null) {
+            for (RegistroPartida r : historial) {
+                if (r.victoria) {
+                    victoriasHistorial++;
+                    if (r.nivel >= 1 && r.nivel <= Partida.TOTAL_NIVELES) {
+                        nivelesUnicos[r.nivel - 1] = true;
+                    }
+                }
+            }
+        }
+        if (victorias <= 0) {
+            victorias = victoriasHistorial;      // archivos antiguos: se deduce del historial
+        }
+        nivelesCompletados = contarNivelesUnicos();
+    }
+
+    private void asegurarNivelesUnicos() {
+        if (nivelesUnicos == null || nivelesUnicos.length != Partida.TOTAL_NIVELES) {
+            boolean[] nuevo = new boolean[Partida.TOTAL_NIVELES];
+            if (nivelesUnicos != null) {
+                System.arraycopy(nivelesUnicos, 0, nuevo, 0, Math.min(nivelesUnicos.length, nuevo.length));
+            }
+            nivelesUnicos = nuevo;
+        }
+    }
+
+    private int contarNivelesUnicos() {
+        asegurarNivelesUnicos();
+        int t = 0;
+        for (boolean b : nivelesUnicos) {
+            if (b) t++;
+        }
+        return t;
     }
 
     public synchronized int getPartidasJugadas() {
@@ -35,7 +85,7 @@ public class Estadisticas implements Serializable {
     }
 
     public synchronized int getNivelesCompletados() {
-        return nivelesCompletados;
+        return contarNivelesUnicos();
     }
 
     public synchronized long getTiempoTotalSeg() {
@@ -55,9 +105,9 @@ public class Estadisticas implements Serializable {
     }
 
     /**
-     * Tiempo promedio por nivel completado, en segundos.
+     * Tiempo promedio por nivel ganado, en segundos.
      */
     public synchronized long getTiempoPromedioNivel() {
-        return nivelesCompletados == 0 ? 0 : tiempoTotalSeg / nivelesCompletados;
+        return victorias == 0 ? 0 : tiempoTotalSeg / victorias;
     }
 }

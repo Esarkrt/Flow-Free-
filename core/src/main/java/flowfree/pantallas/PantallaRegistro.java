@@ -10,27 +10,25 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
 import flowfree.Main;
-import flowfree.modelo.Preferencias;
 import flowfree.modelo.Sesion;
 import flowfree.persistencia.GestorUsuarios;
 import flowfree.persistencia.ResultadoRegistro;
 import flowfree.persistencia.Seguridad;
+import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-/** Registro con diseño llamativo y validación en tiempo real. */
+// Pantalla de registro con validación en tiempo real.
 public class PantallaRegistro extends PantallaBase {
     private static final String[] CLAVES_REQ = {
         "registro.req.longitud", "registro.req.mayuscula", "registro.req.minuscula",
         "registro.req.numero", "registro.req.simbolo"
     };
 
-    private TextField tfUsuario, tfClave, tfConf;
+    private TextField tfNombre, tfUsuario, tfClave, tfConf;
     private CheckBox cbVer;
     private final CheckBox[] req = new CheckBox[5];
     private Label lblUsuario, lblConf, lblError;
-    private float volMusica = 0.7f, volEfectos = 0.8f;
-    private Label lblVolMusica, lblVolEfectos;
 
     public PantallaRegistro(Main juego) {
         super(juego);
@@ -38,20 +36,12 @@ public class PantallaRegistro extends PantallaBase {
 
     @Override
     protected void construirUI() {
-        if (Sesion.activa()) {
-            Preferencias pr = Sesion.getPreferencias();
-            volMusica = pr.getVolumenMusica();
-            volEfectos = pr.getVolumenEfectos();
-        } else {
-            volMusica = juego.prefsSinSesion.getVolumenMusica();
-            volEfectos = juego.prefsSinSesion.getVolumenEfectos();
-        }
         Table raiz = new Table();
         raiz.setFillParent(true);
         raiz.top().padTop(16f);
 
         Label marca = new Label(t("app.titulo"), skin);
-        marca.setFontScale(1.75f);
+        marca.setFontScale(Fuentes.escala(1.75f));
         marca.setColor(0.96f, 0.98f, 1f, 1f);
         raiz.add(marca).padBottom(2f).row();
         raiz.add(crearPuntos(11f)).padBottom(12f).row();
@@ -65,15 +55,18 @@ public class PantallaRegistro extends PantallaBase {
         titulo.setColor(1f, 0.99f, 0.90f, 1f);
         tarjeta.add(titulo).padBottom(10f).row();
 
+        tfNombre = campo(t("registro.nombre"), false);
         tfUsuario = campo(t("registro.usuario"), false);
         tfClave = campo(t("registro.clave"), true);
         tfConf = campo(t("registro.confirmar"), true);
+        tfNombre.setMaxLength(60);
         tfUsuario.setMaxLength(20);
 
         ChangeListener alCambiar = new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) { actualizar(); }
         };
+        tfNombre.addListener(alCambiar);
         tfUsuario.addListener(alCambiar);
         tfClave.addListener(alCambiar);
         tfConf.addListener(alCambiar);
@@ -103,6 +96,7 @@ public class PantallaRegistro extends PantallaBase {
             listaReq.add(req[i]).left().row();
         }
 
+        tarjeta.add(tfNombre).width(360f).height(48f).padBottom(8f).row();
         tarjeta.add(tfUsuario).width(360f).height(48f).padBottom(2f).row();
         tarjeta.add(lblUsuario).width(360f).padBottom(6f).row();
         tarjeta.add(tfClave).width(360f).height(48f).padBottom(6f).row();
@@ -110,23 +104,6 @@ public class PantallaRegistro extends PantallaBase {
         tarjeta.add(lblConf).width(360f).padBottom(6f).row();
         tarjeta.add(cbVer).left().padBottom(8f).row();
         tarjeta.add(listaReq).left().padBottom(10f).row();
-        lblVolMusica = new Label(t("config.audio.musica", Math.round(volMusica * 100)), skin);
-        lblVolMusica.setWrap(true);
-        lblVolMusica.setAlignment(Align.left);
-        Table fm = new Table();
-        fm.add(crearBoton("-", () -> setVolMusica(volMusica - 0.1f))).width(60f).height(40f).pad(2f);
-        fm.add(crearBoton("+", () -> setVolMusica(volMusica + 0.1f))).width(60f).height(40f).pad(2f);
-        tarjeta.add(lblVolMusica).width(360f).left().padTop(4f).row();
-        tarjeta.add(fm).left().padBottom(4f).row();
-
-        lblVolEfectos = new Label(t("config.audio.efectos", Math.round(volEfectos * 100)), skin);
-        lblVolEfectos.setWrap(true);
-        lblVolEfectos.setAlignment(Align.left);
-        Table fe = new Table();
-        fe.add(crearBoton("-", () -> setVolEfectos(volEfectos - 0.1f))).width(60f).height(40f).pad(2f);
-        fe.add(crearBoton("+", () -> setVolEfectos(volEfectos + 0.1f))).width(60f).height(40f).pad(2f);
-        tarjeta.add(lblVolEfectos).width(360f).left().padTop(4f).row();
-        tarjeta.add(fe).left().padBottom(8f).row();
 
         tarjeta.add(lblError).width(360f).minHeight(36f).padTop(4f).row();
         tarjeta.add(crearBoton(t("registro.crear"), this::crear)).width(340f).height(60f).pad(6f).row();
@@ -154,37 +131,6 @@ public class PantallaRegistro extends PantallaBase {
         l.setAlignment(Align.left);
         return l;
     }
-
-    private void actualizarVols() {
-        if (lblVolMusica != null) lblVolMusica.setText(t("config.audio.musica", Math.round(volMusica * 100)));
-        if (lblVolEfectos != null) lblVolEfectos.setText(t("config.audio.efectos", Math.round(volEfectos * 100)));
-    }
-
-    private void setVolMusica(float v) {
-        volMusica = redondear(v);
-        if (Sesion.activa()) {
-            Sesion.getPreferencias().setVolumenMusica(volMusica);
-            GestorUsuarios.guardarSesion();
-        } else {
-            juego.prefsSinSesion.setVolumenMusica(volMusica);
-            juego.guardarPrefsGlobal();
-        }
-        actualizarVols();
-    }
-
-    private void setVolEfectos(float v) {
-        volEfectos = redondear(v);
-        if (Sesion.activa()) {
-            Sesion.getPreferencias().setVolumenEfectos(volEfectos);
-            GestorUsuarios.guardarSesion();
-        } else {
-            juego.prefsSinSesion.setVolumenEfectos(volEfectos);
-            juego.guardarPrefsGlobal();
-        }
-        actualizarVols();
-    }
-
-    private static float redondear(float v) { return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f; }
 
     private void actualizar() {
         boolean[] ok = Seguridad.requisitos(tfClave.getText());
@@ -214,24 +160,20 @@ public class PantallaRegistro extends PantallaBase {
         } else {
             lblConf.setText("");
         }
-        actualizarVols();
     }
 
     private void crear() {
         String usuario = tfUsuario.getText().trim();
         String clave = tfClave.getText();
-        ResultadoRegistro r = GestorUsuarios.registrar(usuario, clave, tfConf.getText());
+        ResultadoRegistro r = GestorUsuarios.registrar(usuario, tfNombre.getText(), clave, tfConf.getText());
         if (r != ResultadoRegistro.OK) {
             lblError.setText(t("registro.error." + r.name()));
             return;
         }
         GestorUsuarios.iniciarSesion(usuario, clave);
-        Preferencias pr = Sesion.getPreferencias();
-        pr.setIdioma(Idiomas.getCodigo());
-        pr.setVolumenMusica(volMusica);
-        pr.setVolumenEfectos(volEfectos);
-        pr.setPistaMenu(juego.prefsSinSesion.getPistaMenu());
-        pr.setPistaMapa(juego.prefsSinSesion.getPistaMapa());
+        String idioma = Idiomas.getCodigo();
+        Sesion.getPreferencias().setIdioma(idioma);
+        Sesion.getPerfil().setIdioma(idioma);                // requisito 4.5.d
         GestorUsuarios.guardarSesion();
         juego.nav.reiniciarCon(new PantallaMenu(juego));
     }

@@ -1,4 +1,4 @@
-package flowfree.juego;
+    package flowfree.juego;
 
 import flowfree.niveles.NivelBase;
 

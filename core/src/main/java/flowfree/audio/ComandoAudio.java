@@ -1,8 +1,6 @@
 package flowfree.audio;
 
-/**
- * Una orden para el hilo de audio.
- */
+
 public final class ComandoAudio {
 
     public enum Tipo {

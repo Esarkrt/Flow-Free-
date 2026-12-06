@@ -14,10 +14,11 @@ import flowfree.modelo.Preferencias;
 import flowfree.modelo.Sesion;
 import flowfree.persistencia.GestorUsuarios;
 import flowfree.persistencia.ResultadoLogin;
+import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-/** Inicio de sesión: diseño moderno y claro. */
+// Pantalla de inicio de sesión.
 public class PantallaLogin extends PantallaBase {
     private TextField tfUsuario, tfClave;
     private CheckBox cbVer;
@@ -89,7 +90,7 @@ public class PantallaLogin extends PantallaBase {
         raiz.top().padTop(26f);
 
         Label marca = new Label(t("app.titulo"), skin);
-        marca.setFontScale(2.05f);
+        marca.setFontScale(Fuentes.escala(2.05f));
         marca.setColor(0.96f, 0.98f, 1f, 1f);
         raiz.add(marca).padBottom(2f).row();
         raiz.add(crearPuntos(13f)).padBottom(16f).row();
@@ -103,7 +104,7 @@ public class PantallaLogin extends PantallaBase {
         titulo.setColor(1f, 1f, 0.95f, 1f);
         tarjeta.add(titulo).padBottom(6f).row();
         Label subt = crearSubtitulo(t("app.tagline"));
-        subt.setFontScale(0.86f);
+        subt.setFontScale(Fuentes.escala(0.86f));
         subt.setAlignment(Align.center);
         tarjeta.add(subt).width(360f).padBottom(16f).row();
 
@@ -173,14 +174,8 @@ public class PantallaLogin extends PantallaBase {
     private void ingresar() {
         ResultadoLogin r = GestorUsuarios.iniciarSesion(tfUsuario.getText().trim(), tfClave.getText());
         if (r == ResultadoLogin.OK) {
-            Idiomas.cargar(Sesion.getPerfil().getIdioma());
-            Preferencias pr = Sesion.getPreferencias();
-            pr.setVolumenMusica(volMusica);
-            pr.setVolumenEfectos(volEfectos);
-            pr.setPistaMenu(juego.prefsSinSesion.getPistaMenu());
-            pr.setPistaMapa(juego.prefsSinSesion.getPistaMapa());
-            GestorUsuarios.guardarSesion();
-            juego.nav.reiniciarCon(new PantallaMenu(juego));
+            Idiomas.cargar(Sesion.getPerfil().getIdioma());  // el idioma del perfil manda al entrar
+            juego.nav.reiniciarCon(new PantallaMenu(juego));  // se conservan volumen y pistas del usuario
         } else {
             errorGuardado = t("login.error." + r.name());
             lblError.setText(errorGuardado);

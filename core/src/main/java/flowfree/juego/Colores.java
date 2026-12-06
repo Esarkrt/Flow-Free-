@@ -70,6 +70,10 @@ public final class Colores {
                 return rgba(180, 185, 200, 255);
             case 'P':
                 return rgba(255, 120, 200, 255);
+            case 'L':
+                return rgba(170, 255, 60, 255);
+            case 'E':
+                return rgba(120, 120, 255, 255);
             default:
                 return rgba(255, 230, 90, 255);      // 'Y'
         }

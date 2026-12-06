@@ -30,9 +30,11 @@ import java.io.File;
 import java.util.List;
 import static flowfree.util.Idiomas.t;
 
-/** Configuracion: datos personales (perfil y contrasena), avatar, audio, idioma y log de partidas. Todo se guarda y se aplica al instante. */
 public class PantallaConfig extends PantallaBase {
-    private enum Seccion { PERFIL, CLAVE, IMAGEN, AUDIO, IDIOMA, CONTROLES, LOG }
+
+    private enum Seccion {
+        PERFIL, CLAVE, IMAGEN, AUDIO, IDIOMA, CONTROLES, LOG
+    }
 
     private static final String[] REQ = {
         "registro.req.longitud", "registro.req.mayuscula", "registro.req.minuscula", "registro.req.numero", "registro.req.simbolo"
@@ -43,12 +45,6 @@ public class PantallaConfig extends PantallaBase {
     private boolean mensajeOk = true;
     private int confirmaEliminar = 0;
     private String avatarSel;
-
-    // nickname
-    private TextField tfNick;
-    private final CheckBox[] reqNick = new CheckBox[2];
-    private String nickMsg = "";
-    private boolean nickMsgOk = true;
 
     // campos seccion Contrasena
     private TextField tfActual, tfNueva, tfConf;
@@ -61,14 +57,18 @@ public class PantallaConfig extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); }
+    protected String pistaMusica() {
+        return pistaMenu();
+    }
 
     private void aviso(boolean ok, String texto) {
         mensajeOk = ok;
         mensaje = texto;
     }
 
-    private void guardar() { GestorUsuarios.guardarSesion(); }
+    private void guardar() {
+        GestorUsuarios.guardarSesion();
+    }
 
     private Label texto(String s) {
         Label l = new Label(s, skin);
@@ -89,7 +89,10 @@ public class PantallaConfig extends PantallaBase {
             pregunta.setAlignment(Align.center);
             tarjeta.add(pregunta).width(340).padBottom(24).row();
             tarjeta.add(crearBoton(t("config.eliminar_si"), this::avanzarEliminacion)).width(320).height(56).pad(5).row();
-            tarjeta.add(crearBoton(t("config.eliminar_no"), () -> { confirmaEliminar = 0; reconstruir(); })).width(320).height(56).pad(5);
+            tarjeta.add(crearBoton(t("config.eliminar_no"), () -> {
+                confirmaEliminar = 0;
+                reconstruir();
+            })).width(320).height(56).pad(5);
             raiz.add(tarjeta).width(400).expandY().center();
             stage.addActor(raiz);
             return;
@@ -105,25 +108,45 @@ public class PantallaConfig extends PantallaBase {
 
         Table tabs = new Table();
         Seccion[] todas = Seccion.values();
-        String[] claves = { "config.tab.perfil", "config.tab.clave", "config.tab.imagen", "config.tab.audio", "config.tab.idioma", "config.tab.controles", "config.tab.log" };
+        String[] claves = {"config.tab.perfil", "config.tab.clave", "config.tab.imagen", "config.tab.audio", "config.tab.idioma", "config.tab.controles", "config.tab.log"};
         for (int i = 0; i < todas.length; i++) {
             final Seccion s = todas[i];
-            tabs.add(crearBoton((seccion == s ? "> " : "") + t(claves[i]), () -> { seccion = s; mensaje = ""; reconstruir(); }))
+            tabs.add(crearBoton((seccion == s ? "> " : "") + t(claves[i]), () -> {
+                seccion = s;
+                mensaje = "";
+                reconstruir();
+            }))
                     .width(140).height(42).pad(2);
-            if (i % 3 == 2) tabs.row();
+            if (i % 3 == 2) {
+                tabs.row();
+            }
         }
         tarjeta.add(tabs).colspan(3).padBottom(8).row();
 
         Table cuerpo = new Table();
         cuerpo.top();
         switch (seccion) {
-            case PERFIL: perfil(cuerpo); break;
-            case CLAVE: clave(cuerpo); break;
-            case IMAGEN: imagen(cuerpo); break;
-            case AUDIO: audio(cuerpo); break;
-            case IDIOMA: idioma(cuerpo); break;
-            case CONTROLES: controles(cuerpo); break;
-            default: log(cuerpo); break;
+            case PERFIL:
+                perfil(cuerpo);
+                break;
+            case CLAVE:
+                clave(cuerpo);
+                break;
+            case IMAGEN:
+                imagen(cuerpo);
+                break;
+            case AUDIO:
+                audio(cuerpo);
+                break;
+            case IDIOMA:
+                idioma(cuerpo);
+                break;
+            case CONTROLES:
+                controles(cuerpo);
+                break;
+            default:
+                log(cuerpo);
+                break;
         }
         tarjeta.add(cuerpo).colspan(3).padTop(4).expandY().top().row();
 
@@ -148,52 +171,27 @@ public class PantallaConfig extends PantallaBase {
         Label usuario = new Label("@" + p.getUsuario(), skin);
         c.add(usuario).width(420).left().padBottom(10).row();
 
-        c.add(crearTitulo(t("config.nickname.titulo"))).left().padTop(6).padBottom(4).row();
-        c.add(texto(t("config.nickname.info"))).width(420).left().padBottom(6).row();
-        tfNick = new TextField("", skin);
-        tfNick.setMessageText(t("config.nickname.nuevo"));
-        tfNick.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) { actualizarNick(); }
-        });
-        c.add(tfNick).width(420).height(46).padBottom(6).row();
-        // reglas visuales
-        reqNick[0] = new CheckBox(" " + t("registro.usuario.invalido"), skin);
-        reqNick[0].setTouchable(Touchable.disabled);
-        reqNick[0].setProgrammaticChangeEvents(false);
-        reqNick[1] = new CheckBox(" " + t("config.nickname.info"), skin);
-        reqNick[1].setTouchable(Touchable.disabled);
-        reqNick[1].setProgrammaticChangeEvents(false);
-        c.add(reqNick[0]).left().row();
-        c.add(reqNick[1]).left().padBottom(6).row();
-        actualizarNick();
-        c.add(crearBoton(t("config.nickname.cambiar"), () -> {
-            flowfree.persistencia.ResultadoRegistro r = GestorUsuarios.cambiarNombreUsuario(tfNick.getText());
-            if (r == flowfree.persistencia.ResultadoRegistro.OK) {
-                aviso(true, t("config.nickname.ok"));
-                tfNick.setText("");
+        c.add(crearTitulo(t("config.nombre.titulo"))).left().padTop(6).padBottom(4).row();
+        c.add(texto(t("config.nombre.actual", p.getNombreCompleto()))).width(420).left().padBottom(6).row();
+        final TextField tfNombre = new TextField("", skin);
+        tfNombre.setMessageText(t("config.nombre.nuevo"));
+        tfNombre.setMaxLength(60);
+        c.add(tfNombre).width(420).height(46).padBottom(6).row();
+        c.add(crearBoton(t("config.nombre.cambiar"), () -> {
+            if (GestorUsuarios.cambiarNombreCompleto(tfNombre.getText())) {
+                aviso(true, t("config.nombre.ok"));
+                tfNombre.setText("");
             } else {
-                aviso(false, t("config.nickname.error." + r.name()));
+                aviso(false, t("config.nombre.error"));
             }
             reconstruir();
         })).width(420).height(46).padTop(8).padBottom(10).row();
 
-        c.add(crearBoton(t("config.eliminar_cuenta"), () -> { confirmaEliminar = 1; reconstruir(); }))
+        c.add(crearBoton(t("config.eliminar_cuenta"), () -> {
+            confirmaEliminar = 1;
+            reconstruir();
+        }))
                 .width(420).height(46).padTop(16);
-    }
-
-    private void actualizarNick() {
-        String u = tfNick == null ? "" : tfNick.getText().trim();
-        boolean formato = flowfree.persistencia.GestorUsuarios.usuarioValido(u);
-        boolean libre = formato && !flowfree.persistencia.GestorUsuarios.existeUsuario(u);
-        if (reqNick[0] != null) {
-            reqNick[0].setChecked(formato);
-            reqNick[0].getLabel().setColor(formato ? 0.55f : 0.95f, formato ? 0.95f : 0.55f, formato ? 0.55f : 0.55f, 1f);
-        }
-        if (reqNick[1] != null) {
-            reqNick[1].setChecked(libre);
-            reqNick[1].getLabel().setColor(libre ? 0.55f : 0.95f, libre ? 0.95f : 0.55f, libre ? 0.55f : 0.55f, 1f);
-        }
     }
 
     private void avanzarEliminacion() {
@@ -221,7 +219,9 @@ public class PantallaConfig extends PantallaBase {
         tfConf = campoClave(t("config.clave.confirmar"));
         ChangeListener alCambiar = new ChangeListener() {
             @Override
-            public void changed(ChangeEvent event, Actor actor) { actualizarRequisitos(); }
+            public void changed(ChangeEvent event, Actor actor) {
+                actualizarRequisitos();
+            }
         };
         tfNueva.addListener(alCambiar);
 
@@ -248,7 +248,11 @@ public class PantallaConfig extends PantallaBase {
         }
         c.add(crearBoton(t("config.clave.cambiar"), () -> {
             ResultadoClave r = GestorUsuarios.cambiarClave(tfActual.getText(), tfNueva.getText(), tfConf.getText());
-            if (r == ResultadoClave.OK) aviso(true, t("config.clave.ok")); else aviso(false, t("config.clave.error." + r.name()));
+            if (r == ResultadoClave.OK) {
+                aviso(true, t("config.clave.ok"));
+            } else {
+                aviso(false, t("config.clave.error." + r.name()));
+            }
             reconstruir();
         })).width(400).height(46).padTop(10);
         actualizarRequisitos();
@@ -267,7 +271,9 @@ public class PantallaConfig extends PantallaBase {
         c.add(texto(t("config.imagen.elegir"))).colspan(4).width(400).padBottom(8).row();
 
         List<String> ids = new java.util.ArrayList<>(java.util.Arrays.asList(Avatares.PREDETERMINADOS));
-        if (Avatares.hayPersonalizado()) ids.add(Avatares.PERSONALIZADO);
+        if (Avatares.hayPersonalizado()) {
+            ids.add(Avatares.PERSONALIZADO);
+        }
         Table galeria = new Table();
         for (int i = 0; i < ids.size(); i++) {
             final String id = ids.get(i);
@@ -284,15 +290,17 @@ public class PantallaConfig extends PantallaBase {
             });
             celda.add(av).size(76).pad(4);
             galeria.add(celda).pad(3);
-            if (i % 4 == 3) galeria.row();
+            if (i % 4 == 3) {
+                galeria.row();
+            }
         }
         c.add(galeria).colspan(4).padBottom(10).row();
 
         c.add(texto(t("config.imagen.vista"))).colspan(4).width(400).row();
         c.add(Avatares.crear(juego, avatarSel, Sesion.getPerfil().getUsuario())).size(110).colspan(4).padBottom(10).row();
 
-        c.add(crearBoton(t("config.imagen.subir"), () ->
-                SelectorArchivos.elegirImagen(archivo -> {
+        c.add(crearBoton(t("config.imagen.subir"), ()
+                -> SelectorArchivos.elegirImagen(archivo -> {
                     File destino = Avatares.archivoPersonalizado();
                     if (destino != null && ImportadorImagen.importar(archivo, destino)) {
                         Avatares.invalidarPersonalizado();
@@ -304,13 +312,18 @@ public class PantallaConfig extends PantallaBase {
                     reconstruir();
                 }))).colspan(4).width(400).height(46).padBottom(6).row();
         c.add(crearBoton(t("config.imagen.confirmar"), () -> {
-            if (GestorUsuarios.cambiarAvatar(avatarSel)) aviso(true, t("config.imagen.ok")); else aviso(false, t("config.imagen.error"));
+            if (GestorUsuarios.cambiarAvatar(avatarSel)) {
+                aviso(true, t("config.imagen.ok"));
+            } else {
+                aviso(false, t("config.imagen.error"));
+            }
             reconstruir();
         })).colspan(4).width(400).height(46);
     }
 
-    // ---------------------------------------------------------------- audio
-    private static float redondear(float v) { return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f; }
+    private static float redondear(float v) {
+        return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f;
+    }
 
     private void filaVolumen(Table c, String clave, float valor, final Runnable menos, final Runnable mas) {
         c.add(texto(t(clave, Math.round(valor * 100)))).width(400).left().row();
@@ -323,23 +336,45 @@ public class PantallaConfig extends PantallaBase {
     private void audio(Table c) {
         final Preferencias pr = Sesion.getPreferencias();
         filaVolumen(c, "config.audio.musica", pr.getVolumenMusica(),
-                () -> { pr.setVolumenMusica(redondear(pr.getVolumenMusica() - 0.1f)); guardar(); reconstruir(); },
-                () -> { pr.setVolumenMusica(redondear(pr.getVolumenMusica() + 0.1f)); guardar(); reconstruir(); });
+                () -> {
+                    pr.setVolumenMusica(redondear(pr.getVolumenMusica() - 0.1f));
+                    guardar();
+                    reconstruir();
+                },
+                () -> {
+                    pr.setVolumenMusica(redondear(pr.getVolumenMusica() + 0.1f));
+                    guardar();
+                    reconstruir();
+                });
         filaVolumen(c, "config.audio.efectos", pr.getVolumenEfectos(),
-                () -> { pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() - 0.1f)); guardar(); reconstruir(); },
-                () -> { pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() + 0.1f)); guardar(); reconstruir(); });
+                () -> {
+                    pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() - 0.1f));
+                    guardar();
+                    reconstruir();
+                },
+                () -> {
+                    pr.setVolumenEfectos(redondear(pr.getVolumenEfectos() + 0.1f));
+                    guardar();
+                    reconstruir();
+                });
 
         final CheckBox cbSil = new CheckBox(" " + t("config.audio.silencio"), skin);
         cbSil.setChecked(pr.isSilencio());
         cbSil.addListener(new ChangeListener() {
             @Override
-            public void changed(ChangeEvent event, Actor actor) { pr.setSilencio(cbSil.isChecked()); guardar(); }
+            public void changed(ChangeEvent event, Actor actor) {
+                pr.setSilencio(cbSil.isChecked());
+                guardar();
+            }
         });
         final CheckBox cbMus = new CheckBox(" " + t("config.audio.musica_activa"), skin);
         cbMus.setChecked(pr.isMusicaActiva());
         cbMus.addListener(new ChangeListener() {
             @Override
-            public void changed(ChangeEvent event, Actor actor) { pr.setMusicaActiva(cbMus.isChecked()); guardar(); }
+            public void changed(ChangeEvent event, Actor actor) {
+                pr.setMusicaActiva(cbMus.isChecked());
+                guardar();
+            }
         });
         c.add(cbSil).left().padBottom(4).row();
         c.add(cbMus).left().padBottom(12).row();
@@ -348,15 +383,40 @@ public class PantallaConfig extends PantallaBase {
         selectorPista(c, "config.audio.pista_mapa", pr.getPistaMapa(), false);
     }
 
-    /** Lista de pistas: anterior / siguiente / escuchar. El cambio se aplica de inmediato (con fundido suave). */
+    private String nombrePista(String id) {
+        switch (id) {
+            case "Menu1":
+                return "Menu 1";
+            case "Menu2":
+                return "Menu 2";
+            case "Menu3":
+                return "Menu 3";
+            case "Menu4":
+                return "Menu 4";
+            case "Menu5":
+                return "Menu 5";
+            case "Menu6":
+                return "Menu 6";
+            default:
+                return id;
+        }
+    }
+
     private void selectorPista(Table c, String clave, final String actual, final boolean menu) {
-        c.add(texto(t(clave, t(Pistas.claveNombre(actual))))).width(400).left().row();
+        c.add(texto(t(clave, nombrePista(actual))))
+        .width(400)
+        .left()
+        .row();
         final Preferencias pr = Sesion.getPreferencias();
         Table f = new Table();
         f.add(crearBoton("<", () -> cambiarPista(pr, menu, -1))).width(80).height(46).pad(3);
         f.add(crearBoton(">", () -> cambiarPista(pr, menu, 1))).width(80).height(46).pad(3);
         f.add(crearBoton(t("config.audio.guardar"), () -> {
-            if (menu) pr.setPistaMenu(actual); else pr.setPistaMapa(actual);
+            if (menu) {
+                pr.setPistaMenu(actual);
+            } else {
+                pr.setPistaMapa(actual);
+            }
             guardar();
             juego.audio.musica(actual);
             reconstruir();
@@ -369,12 +429,21 @@ public class PantallaConfig extends PantallaBase {
         String actual = menu ? pr.getPistaMenu() : pr.getPistaMapa();
         int i = 0;
         for (int j = 0; j < elegibles.length; j++) {
-            if (elegibles[j].equals(actual)) { i = j; break; }
+            if (elegibles[j].equals(actual)) {
+                i = j;
+                break;
+            }
         }
         int next = (i + delta) % elegibles.length;
-        if (next < 0) next += elegibles.length;
+        if (next < 0) {
+            next += elegibles.length;
+        }
         String nueva = elegibles[next];
-        if (menu) pr.setPistaMenu(nueva); else pr.setPistaMapa(nueva);
+        if (menu) {
+            pr.setPistaMenu(nueva);
+        } else {
+            pr.setPistaMapa(nueva);
+        }
         guardar();
         juego.audio.musica(nueva);
         reconstruir();
@@ -402,10 +471,16 @@ public class PantallaConfig extends PantallaBase {
         String actual = t("config.controles." + pr.getControles());
         c.add(texto(t("config.controles.actual", actual))).width(400).padBottom(12).row();
         c.add(crearBoton(t("config.controles.tactil"), () -> {
-            pr.setControles("tactil"); guardar(); aviso(true, t("config.guardado")); reconstruir();
+            pr.setControles("tactil");
+            guardar();
+            aviso(true, t("config.guardado"));
+            reconstruir();
         })).width(300).height(52).pad(5).row();
         c.add(crearBoton(t("config.controles.teclado"), () -> {
-            pr.setControles("teclado"); guardar(); aviso(true, t("config.guardado")); reconstruir();
+            pr.setControles("teclado");
+            guardar();
+            aviso(true, t("config.guardado"));
+            reconstruir();
         })).width(300).height(52).pad(5);
     }
 
@@ -414,7 +489,9 @@ public class PantallaConfig extends PantallaBase {
         c.add(crearTitulo(t("config.log.titulo"))).padBottom(8).row();
         Estadisticas e = Sesion.getEstadisticas();
         List<RegistroPartida> h = e.getHistorial();
-        if (h.isEmpty()) c.add(texto(t("config.log.vacio"))).width(400).left().row();
+        if (h.isEmpty()) {
+            c.add(texto(t("config.log.vacio"))).width(400).left().row();
+        }
         for (int i = h.size() - 1, n = 0; i >= 0 && n < 12; i--, n++) {
             RegistroPartida r = h.get(i);
             String f = Formato.fecha(r.fecha);

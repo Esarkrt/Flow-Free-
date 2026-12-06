@@ -18,14 +18,9 @@ import flowfree.Main;
 import flowfree.audio.Efecto;
 import flowfree.modelo.Sesion;
 import flowfree.util.Constantes;
+import flowfree.util.Fuentes;
 
-/**
- * Clase base ABSTRACTA de todas las pantallas (herencia): comportamiento comun de mostrar, ocultar y liberar recursos,
- * helpers de interfaz, sonido de clic en los botones y musica de fondo de cada pantalla.
- *
- * El fondo animado (degradado, rejilla y halos de neon) es comun a todas las pantallas para que
- * los menus tengan el mismo estilo que el tablero de juego.
- */
+// Pantalla base: stage, UI común, sonido de clic y fondo animado.
 public abstract class PantallaBase implements Screen {
     protected final Main juego;
     protected final Skin skin;
@@ -137,13 +132,13 @@ public abstract class PantallaBase implements Screen {
     // ---------- helpers ----------
     protected Label crearTitulo(String texto) {
         Label l = new Label(texto, skin);
-        l.setFontScale(1.6f);
+        l.setFontScale(Fuentes.escala(1.6f));
         return l;
     }
 
     protected Label crearSubtitulo(String texto) {
         Label l = new Label(texto, skin);
-        l.setFontScale(1.05f);
+        l.setFontScale(Fuentes.escala(1.05f));
         l.setColor(0.78f, 0.88f, 1f, 1f);
         return l;
     }

@@ -15,12 +15,16 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import flowfree.Main;
 import flowfree.modelo.Partida;
 import flowfree.util.Constantes;
+import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-/** Mapa de niveles: 5 nodos unidos por un camino. Bloqueado, disponible (late) o completado (con estrellas). */
+// Mapa de niveles.
 public class PantallaMapa extends PantallaBase {
     // posicion de cada nivel como fraccion del area del mapa (x, y)
-    private static final float[][] POS = { {0.28f, 0.06f}, {0.72f, 0.27f}, {0.28f, 0.48f}, {0.72f, 0.69f}, {0.50f, 0.90f} };
+    private static final float[][] POS = {
+        {0.28f, 0.10f}, {0.72f, 0.10f}, {0.72f, 0.36f}, {0.28f, 0.36f},
+        {0.28f, 0.62f}, {0.72f, 0.62f}, {0.72f, 0.88f}, {0.28f, 0.88f}
+    };
     private static final float RADIO = 40f;
 
     private final Partida partida;
@@ -57,7 +61,7 @@ public class PantallaMapa extends PantallaBase {
         // numero de cada nivel sobre su nodo
         for (int i = 0; i < Partida.TOTAL_NIVELES; i++) {
             Label l = new Label(String.valueOf(i + 1), skin);
-            l.setFontScale(1.6f);
+            l.setFontScale(Fuentes.escala(1.6f));
             l.pack();
             l.setPosition(nx(i) - l.getWidth() / 2f, ny(i) - l.getHeight() / 2f);
             l.setTouchable(Touchable.disabled);

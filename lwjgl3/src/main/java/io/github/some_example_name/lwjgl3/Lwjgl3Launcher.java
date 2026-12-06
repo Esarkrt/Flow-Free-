@@ -39,8 +39,9 @@ public class Lwjgl3Launcher {
         // reescalado borroso del texto que se veia con 405x720. FitViewport reescala al redimensionar.
         configuration.setWindowedMode((int) Constantes.ANCHO, (int) Constantes.ALTO);
         configuration.setResizable(true);
-        // Priorizar texto nítido en monitores con escalado (Windows/macOS). Si en tu PC se ve raro, se puede volver a Pixels.
-        configuration.setHdpiMode(HdpiMode.Logical);
+        // Dibujar en pixeles reales: con el escalado de Windows el texto se veia borroso.
+        // FitViewport se encarga de mantener la proporcion del diseno 480x854.
+        configuration.setHdpiMode(HdpiMode.Pixels);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");

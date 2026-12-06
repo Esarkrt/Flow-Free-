@@ -3,19 +3,13 @@ package flowfree.audio;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.files.FileHandle;
 import flowfree.hilos.HiloAudio;
 import flowfree.modelo.Preferencias;
 import flowfree.modelo.Sesion;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Audio del juego. Las ordenes (efectos y musica) se ENCOLAN y las ejecuta el
- * HILO DE AUDIO, que ademas avanza los fundidos entre pistas. Todas las
- * llamadas a libGDX se hacen en el hilo grafico (postRunnable), asi no hay
- * problemas de concurrencia con OpenAL. Respeta siempre las preferencias del
- * usuario (volumen, silencio).
- */
 public class GestorAudio implements ProcesadorAudio {
 
     private static final long FUNDIDO_MS = 800;
@@ -23,26 +17,20 @@ public class GestorAudio implements ProcesadorAudio {
     private final ColaAudio cola = new ColaAudio();
     private final Map<Efecto, Sound> sonidos = new EnumMap<>(Efecto.class);
     private HiloAudio hilo;
-    private volatile boolean cerrado = false;   // evita ejecutar postRunnable pendientes tras dispose()
+    private volatile boolean cerrado = false;
     private Preferencias prefsFallback;
 
-    // los usa solo el hilo de audio
     private String pistaDeseada;
     private float fase = 1f;
     private boolean fundiendo = false;
     private long acumulado = 0;
 
-    // los usa solo el hilo grafico (dentro de postRunnable)
     private Music actual, saliente;
 
     public void setPrefsFallback(Preferencias p) {
         this.prefsFallback = p;
     }
 
-    /**
-     * Carga los efectos y arranca el hilo de audio. Se llama una vez desde
-     * Main.create().
-     */
     public void iniciar() {
         cerrado = false;
         for (Efecto e : Efecto.values()) {
@@ -68,10 +56,6 @@ public class GestorAudio implements ProcesadorAudio {
         cola.encolar(ComandoAudio.detenerMusica());
     }
 
-    /**
-     * Detiene el hilo y libera los recursos. Se llama al cerrar el juego (hilo
-     * grafico).
-     */
     public void cerrar() {
         cerrado = true;
         if (hilo != null) {
@@ -91,30 +75,32 @@ public class GestorAudio implements ProcesadorAudio {
         sonidos.clear();
     }
 
-    
     private float volumenMusica() {
         Preferencias p = Sesion.getPreferencias();
-        if (p == null) p = prefsFallback;
+        if (p == null) {
+            p = prefsFallback;
+        }
         if (p == null) {
             return 0.7f;
         }
         float v = (p.isSilencio() || !p.isMusicaActiva()) ? 0f : p.getVolumenMusica();
         if (pistaDeseada != null && pistaDeseada.startsWith("nivel_")) {
-            v *= 0.55f; // musica de fondo mas suave en niveles
+            v *= 0.45f;
         }
         return v;
     }
 
     private float volumenEfectos() {
         Preferencias p = Sesion.getPreferencias();
-        if (p == null) p = prefsFallback;
+        if (p == null) {
+            p = prefsFallback;
+        }
         if (p == null) {
             return 0.8f;
         }
         return p.isSilencio() ? 0f : p.getVolumenEfectos();
     }
 
-    // ---------------------------------------------------------------- hilo de audio
     @Override
     public void ejecutar(ComandoAudio c) {
         switch (c.tipo) {
@@ -139,7 +125,7 @@ public class GestorAudio implements ProcesadorAudio {
             }
             case MUSICA: {
                 if (c.pista.equals(pistaDeseada) && actual != null) {
-                    break; // ya suena esta pista, no reiniciar
+                    break;
                 }
                 pistaDeseada = c.pista;
                 fase = 0f;
@@ -174,10 +160,6 @@ public class GestorAudio implements ProcesadorAudio {
         }
     }
 
-    /**
-     * Avanza el fundido (sale la pista anterior mientras entra la nueva, sin
-     * cortes bruscos) y mantiene el volumen al dia.
-     */
     @Override
     public void tick(long dtMs) {
         if (fundiendo) {
@@ -196,7 +178,7 @@ public class GestorAudio implements ProcesadorAudio {
             }
         } else {
             acumulado += dtMs;
-            if (acumulado >= 200) {                                     // por si el usuario cambia el volumen
+            if (acumulado >= 200) {
                 acumulado = 0;
                 Gdx.app.postRunnable(new Runnable() {
                     @Override
@@ -210,7 +192,6 @@ public class GestorAudio implements ProcesadorAudio {
         }
     }
 
-    // ---------------------------------------------------------------- hilo grafico
     private void cambiarPista(String pista) {
         if (saliente != null) {
             saliente.stop();
@@ -219,24 +200,16 @@ public class GestorAudio implements ProcesadorAudio {
         }
         saliente = actual;
         actual = null;
+
         if (pista != null) {
             try {
-                com.badlogic.gdx.files.FileHandle fh = Gdx.files.internal("audio/musica/" + pista + ".mp3");
-                if (!fh.exists()) fh = Gdx.files.internal("audio/musica/" + pista + ".wav");
-                Music m = Gdx.audio.newMusic(fh);
-                if ("pista_7".equals(pista)) {
-                    m.setLooping(false);
-                    m.setOnCompletionListener(new Music.OnCompletionListener() {
-                        @Override
-                        public void onCompletion(Music music) {
-                            if (!cerrado && "pista_7".equals(pistaDeseada)) {
-                                cola.encolar(ComandoAudio.musica("pista_7"));
-                            }
-                        }
-                    });
-                } else {
-                    m.setLooping(true);
+                FileHandle fh = resolverArchivoMusica(pista);
+                if (!fh.exists()) {
+                    System.err.println("[Audio] No se encontró archivo para la pista: " + pista);
+                    return;
                 }
+                Music m = Gdx.audio.newMusic(fh);
+                m.setLooping(true);
                 m.setVolume(0f);
                 m.play();
                 actual = m;
@@ -244,6 +217,38 @@ public class GestorAudio implements ProcesadorAudio {
                 System.err.println("[Audio] No se pudo reproducir " + pista + ": " + e);
             }
         }
+    }
+
+    private FileHandle resolverArchivoMusica(String pista) {
+        String base = "audio/musica/";
+
+        
+        FileHandle fh = Gdx.files.internal(base + pista + ".mp3");
+        if (fh.exists()) {
+            return fh;
+        }
+
+        fh = Gdx.files.internal(base + pista + ".wav");
+        if (fh.exists()) {
+            return fh;
+        }
+
+        
+        if (pista.startsWith("nivel_")) {
+            String sufijo = pista.substring("nivel_".length()).trim();
+            fh = Gdx.files.internal(base + "Nivel " + sufijo + ".mp3");
+            if (fh.exists()) {
+                return fh;
+            }
+
+            fh = Gdx.files.internal(base + "Nivel " + sufijo + ".wav");
+            if (fh.exists()) {
+                return fh;
+            }
+        }
+
+        
+        return Gdx.files.internal(base + "Nivel.mp3");
     }
 
     private void aplicarVolumen(float f) {

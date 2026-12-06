@@ -2,9 +2,7 @@ package flowfree.modelo;
 
 import java.io.Serializable;
 
-/**
- * Preferencias del usuario: audio, idioma, controles y pistas elegidas.
- */
+
 public class Preferencias implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -13,10 +11,12 @@ public class Preferencias implements Serializable {
     private float volumenEfectos = 0.7f;
     private boolean silencio = false;
     private boolean musicaActiva = true;
-    private String pistaMenu = "pista_7";
-    private String pistaMapa = "pista_7";
+
+    private String pistaMenu = "Menu1";
+    private String pistaMapa = "Menu1";
+
     private String idioma = "es";
-    private String controles = "tactil";                 // "tactil" (raton/dedo) o "teclado"
+    private String controles = "tactil";
 
     public synchronized float getVolumenMusica() {
         return volumenMusica;
@@ -51,7 +51,11 @@ public class Preferencias implements Serializable {
     }
 
     public synchronized String getPistaMenu() {
-        if (pistaMenu == null || !flowfree.audio.Pistas.esValida(pistaMenu)) return "pista_7";
+        if (pistaMenu == null
+                || !flowfree.audio.Pistas.esValida(pistaMenu)) {
+            return "Menu1";
+        }
+
         return pistaMenu;
     }
 
@@ -62,7 +66,11 @@ public class Preferencias implements Serializable {
     }
 
     public synchronized String getPistaMapa() {
-        if (pistaMapa == null || !flowfree.audio.Pistas.esValida(pistaMapa)) return "pista_7";
+        if (pistaMapa == null
+                || !flowfree.audio.Pistas.esValida(pistaMapa)) {
+            return "Menu1";
+        }
+
         return pistaMapa;
     }
 
@@ -81,10 +89,12 @@ public class Preferencias implements Serializable {
     }
 
     public synchronized String getControles() {
-        return "teclado".equals(controles) ? "teclado" : "tactil";
+        return "teclado".equals(controles)
+                ? "teclado" : "tactil";
     }
 
     public synchronized void setControles(String c) {
-        controles = "teclado".equals(c) ? "teclado" : "tactil";
+        controles = "teclado".equals(c)
+                ? "teclado" : "tactil";
     }
 }

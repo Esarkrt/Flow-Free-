@@ -8,11 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Cuentas de usuario sobre archivos binarios.
- *
- * datos/usuarios/NOMBRE/perfil.dat, preferencias.dat, estadisticas.dat y la carpeta partidas/.
- */
+// Cuentas en datos/usuarios (perfil, prefs, stats, partidas).
 public final class GestorUsuarios {
     public static final String AVATAR_POR_DEFECTO = "avatar_1";
     private static final Pattern USUARIO_VALIDO = Pattern.compile("^[A-Za-z0-9_]{3,20}$");
@@ -31,6 +27,11 @@ public final class GestorUsuarios {
     /** Un nombre de usuario se usa como nombre de carpeta: solo letras, numeros y _ (evita rutas como "../"). */
     public static boolean usuarioValido(String u) { return u != null && USUARIO_VALIDO.matcher(u).matches(); }
 
+    /** Nombre visible: sin espacios sobrantes y en una sola linea. */
+    private static String limpiarNombre(String n) {
+        return n == null ? "" : n.trim().replaceAll("\\s+", " ");
+    }
+
     /** Carpeta real del usuario (sin distinguir mayusculas, como Windows) o null si no existe. */
     private static File carpetaDe(String usuario) {
         if (!usuarioValido(usuario)) return null;
@@ -48,8 +49,11 @@ public final class GestorUsuarios {
     private static File fStats(File c) { return new File(c, "estadisticas.dat"); }
 
     // ------------------------------------------------------------ registro
-    public static ResultadoRegistro registrar(String usuario, String clave, String confirmacion) {
+    public static ResultadoRegistro registrar(String usuario, String nombreCompleto, String clave, String confirmacion) {
         if (usuario == null || usuario.isEmpty() || clave == null || clave.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
+        String nombre = limpiarNombre(nombreCompleto);
+        if (nombre.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
+        if (nombre.length() > 60) return ResultadoRegistro.NOMBRE_INVALIDO;
         if (!usuarioValido(usuario)) return ResultadoRegistro.USUARIO_INVALIDO;
         if (existeUsuario(usuario)) return ResultadoRegistro.USUARIO_EXISTE;
         if (!Seguridad.claveValida(clave)) return ResultadoRegistro.CLAVE_DEBIL;
@@ -57,8 +61,7 @@ public final class GestorUsuarios {
 
         File carpeta = new File(dirUsuarios(), usuario);
         String sal = Seguridad.nuevaSal();
-        // No se pide nombre completo: el usuario es el nombre visible en el juego.
-        Perfil perfil = new Perfil(usuario, usuario, sal, Seguridad.hash(clave, sal), AVATAR_POR_DEFECTO);
+        Perfil perfil = new Perfil(usuario, nombre, sal, Seguridad.hash(clave, sal), AVATAR_POR_DEFECTO);
         boolean ok = carpetaPartidas(carpeta).mkdirs()
                 && GestorArchivos.guardar(perfil, fPerfil(carpeta))
                 && GestorArchivos.guardar(new Preferencias(), fPrefs(carpeta))
@@ -141,26 +144,13 @@ public final class GestorUsuarios {
         return guardarSesion() ? ResultadoClave.OK : ResultadoClave.ERROR_ARCHIVO;
     }
 
-    /** Cambia el nombre de usuario (unico): renombra tambien la carpeta del usuario. */
-    public static ResultadoRegistro cambiarNombreUsuario(String nuevo) {
-        if (!Sesion.activa() || nuevo == null || nuevo.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
-        if (!usuarioValido(nuevo)) return ResultadoRegistro.USUARIO_INVALIDO;
-        Perfil p = Sesion.getPerfil();
-        boolean soloMayusculas = nuevo.equalsIgnoreCase(p.getUsuario());
-        if (!soloMayusculas && existeUsuario(nuevo)) return ResultadoRegistro.USUARIO_EXISTE;
-        if (nuevo.equals(p.getUsuario())) return ResultadoRegistro.OK;
-
-        File vieja = Sesion.getCarpeta();
-        File nueva = new File(dirUsuarios(), nuevo);
-        if (soloMayusculas) {                                  // en Windows hace falta un paso intermedio
-            File tmp = new File(dirUsuarios(), nuevo + ".tmp_rename");
-            if (!vieja.renameTo(tmp) || !tmp.renameTo(nueva)) return ResultadoRegistro.ERROR_ARCHIVO;
-        } else if (!vieja.renameTo(nueva)) {
-            return ResultadoRegistro.ERROR_ARCHIVO;
-        }
-        p.setUsuario(nuevo);
-        Sesion.setCarpeta(nueva);
-        return guardarSesion() ? ResultadoRegistro.OK : ResultadoRegistro.ERROR_ARCHIVO;
+    /** Cambia el nombre visible; el nombre de usuario de la cuenta no se modifica. */
+    public static boolean cambiarNombreCompleto(String nombre) {
+        if (!Sesion.activa()) return false;
+        String limpio = limpiarNombre(nombre);
+        if (limpio.isEmpty() || limpio.length() > 60) return false;
+        Sesion.getPerfil().setNombreCompleto(limpio);
+        return guardarSesion();
     }
 
     /** Elimina la cuenta completa (carpeta del usuario) y cierra la sesion. */

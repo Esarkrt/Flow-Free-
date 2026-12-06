@@ -514,7 +514,16 @@ public class Tablero {
     }
 
     public synchronized int porcentaje() {
-        return casillasOcupadas() * 100 / nivel.getCasillasLibres();
+        int libres = nivel.getCasillasLibres();       // casillas que deben quedar ocupadas
+        int base = 2 * k;                              // los extremos ya cuentan como ocupados al iniciar
+        int objetivo = libres - base;                  // casillas de tubo que realmente hay que rellenar
+        if (objetivo <= 0) {
+            return 100;
+        }
+        int ocupadas = casillasOcupadas() - base;
+        if (ocupadas < 0) ocupadas = 0;
+        if (ocupadas > objetivo) ocupadas = objetivo;
+        return ocupadas * 100 / objetivo;
     }
 
     public synchronized boolean victoria() {
