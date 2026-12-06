@@ -28,13 +28,63 @@ import flowfree.util.ImportadorImagen;
 import flowfree.util.SelectorArchivos;
 import java.io.File;
 import java.util.List;
+import java.util.function.BiConsumer;
 import static flowfree.util.Idiomas.t;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 
 public class PantallaConfig extends PantallaBase {
 
     private enum Seccion {
-        PERFIL, CLAVE, IMAGEN, AUDIO, IDIOMA, CONTROLES, LOG
+
+        PERFIL("config.tab.perfil", PantallaConfig::perfil),
+        CLAVE("config.tab.clave", PantallaConfig::clave),
+        IMAGEN("config.tab.imagen", PantallaConfig::imagen),
+        AUDIO("config.tab.audio", PantallaConfig::audio),
+        IDIOMA("config.tab.idioma", PantallaConfig::idioma),
+        CONTROLES("config.tab.controles", PantallaConfig::controles),
+        LOG("config.tab.log", PantallaConfig::log);
+
+        private final String claveTraduccion;
+
+        private final BiConsumer<PantallaConfig, Table> constructorUI;
+
+        private Seccion(
+                String claveTraduccion,
+                BiConsumer<PantallaConfig, Table> constructorUI) {
+
+            this.claveTraduccion = claveTraduccion;
+            this.constructorUI = constructorUI;
+        }
+
+        public String getClaveTraduccion() {
+            return claveTraduccion;
+        }
+
+        public String getTitulo() {
+            return t(claveTraduccion);
+        }
+
+        public boolean estaSeleccionada(Seccion actual) {
+            return this == actual;
+        }
+
+        public String getTextoBoton(Seccion actual) {
+
+            return (estaSeleccionada(actual) ? "> " : "")
+                    + getTitulo();
+        }
+
+        public void construirContenido(
+                PantallaConfig pantalla, Table contenedor) {
+
+            if (pantalla == null || contenedor == null) {
+
+                throw new IllegalArgumentException(
+                        "La pantalla y el contenedor son obligatorios");
+            }
+
+            constructorUI.accept(pantalla, contenedor);
+        }
     }
 
     private static final String[] REQ = {
@@ -131,21 +181,12 @@ public class PantallaConfig extends PantallaBase {
 
         Seccion[] todas = Seccion.values();
 
-        String[] claves = {
-            "config.tab.perfil",
-            "config.tab.clave",
-            "config.tab.imagen",
-            "config.tab.audio",
-            "config.tab.idioma",
-            "config.tab.controles",
-            "config.tab.log"
-        };
-
         for (int i = 0; i < todas.length; i++) {
+
             final Seccion s = todas[i];
 
             tabs.add(crearBoton(
-                    (seccion == s ? "> " : "") + t(claves[i]),
+                    s.getTextoBoton(seccion),
                     () -> {
                         seccion = s;
                         mensaje = "";
@@ -158,34 +199,13 @@ public class PantallaConfig extends PantallaBase {
             }
         }
 
-        tarjeta.add(tabs).colspan(3).padBottom(8).row();
+        tarjeta.add(tabs)
+                .colspan(3).padBottom(8).row();
 
         Table cuerpo = new Table();
         cuerpo.top().left();
 
-        switch (seccion) {
-            case PERFIL:
-                perfil(cuerpo);
-                break;
-            case CLAVE:
-                clave(cuerpo);
-                break;
-            case IMAGEN:
-                imagen(cuerpo);
-                break;
-            case AUDIO:
-                audio(cuerpo);
-                break;
-            case IDIOMA:
-                idioma(cuerpo);
-                break;
-            case CONTROLES:
-                controles(cuerpo);
-                break;
-            default:
-                log(cuerpo);
-                break;
-        }
+        seccion.construirContenido(this, cuerpo);
 
         tarjeta.add(cuerpo)
                 .colspan(3).padTop(4).top().left().row();
@@ -316,11 +336,7 @@ public class PantallaConfig extends PantallaBase {
         }
         c.add(crearBoton(t("config.clave.cambiar"), () -> {
             ResultadoClave r = GestorUsuarios.cambiarClave(tfActual.getText(), tfNueva.getText(), tfConf.getText());
-            if (r == ResultadoClave.OK) {
-                aviso(true, t("config.clave.ok"));
-            } else {
-                aviso(false, t("config.clave.error." + r.name()));
-            }
+            aviso(r.esExitoso(), t(r.getClaveMensaje()));
             reconstruir();
         })).width(400).height(46).padTop(10);
         actualizarRequisitos();

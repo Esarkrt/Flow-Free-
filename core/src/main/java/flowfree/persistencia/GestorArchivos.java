@@ -13,12 +13,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.zip.CRC32;
 
-// Lectura/escritura binaria con RandomAccessFile y serializacion de objetos.
+
 public final class GestorArchivos {
     private GestorArchivos() {}
 
-    // Cabecera del archivo: magia + version + largo de los datos + CRC32.
-    private static final int MAGIA = 0x46464441;              // "FFDA"
+    
+    private static final int MAGIA = 0x46464441;              
     private static final int VERSION = 1;
     private static final int CABECERA = 4 + 4 + 8 + 8;
 
@@ -26,33 +26,33 @@ public final class GestorArchivos {
         System.err.println("[Archivos] " + msg + " -> " + e);
     }
 
-    /** Serializa el objeto y lo escribe con RandomAccessFile en un temporal; luego lo mueve. */
-    public static boolean guardar(Serializable objeto, File destino) {
+   
+   public static synchronized boolean guardar(Serializable objeto, File destino) {
         File tmp = new File(destino.getPath() + ".tmp");
         try {
             byte[] datos = serializar(objeto);
             File padre = destino.getParentFile();
             if (padre != null) padre.mkdirs();
             try (RandomAccessFile raf = new RandomAccessFile(tmp, "rw")) {
-                raf.setLength(0);                              // borra restos de un intento anterior
+                raf.setLength(0);                             
                 raf.writeInt(MAGIA);
                 raf.writeInt(VERSION);
                 raf.writeLong(datos.length);
                 raf.writeLong(crc(datos));
                 raf.write(datos);
-                raf.getFD().sync();                            // fuerza el contenido a disco antes de mover
+                raf.getFD().sync();                            
             }
             Files.move(tmp.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException | RuntimeException e) {
             log("No se pudo guardar " + destino, e);
-            tmp.delete();                                      // no dejar temporales huerfanos
+            tmp.delete();                                      
             return false;
         }
     }
 
-    /** Lee el archivo con RandomAccessFile, valida la cabecera y deserializa el objeto. */
-    public static <T> T cargar(File origen, Class<T> tipo) {
+    
+   public static synchronized <T> T cargar(File origen, Class<T> tipo) {
         if (!origen.isFile()) return null;
         try (RandomAccessFile raf = new RandomAccessFile(origen, "r")) {
             long largo = raf.length();

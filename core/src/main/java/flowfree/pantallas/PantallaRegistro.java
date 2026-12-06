@@ -20,6 +20,7 @@ import static flowfree.util.Idiomas.t;
 
 // Pantalla de registro con validación en tiempo real.
 public class PantallaRegistro extends PantallaBase {
+
     private static final String[] CLAVES_REQ = {
         "registro.req.longitud", "registro.req.mayuscula", "registro.req.minuscula",
         "registro.req.numero", "registro.req.simbolo"
@@ -64,7 +65,9 @@ public class PantallaRegistro extends PantallaBase {
 
         ChangeListener alCambiar = new ChangeListener() {
             @Override
-            public void changed(ChangeEvent event, Actor actor) { actualizar(); }
+            public void changed(ChangeEvent event, Actor actor) {
+                actualizar();
+            }
         };
         tfNombre.addListener(alCambiar);
         tfUsuario.addListener(alCambiar);
@@ -166,8 +169,9 @@ public class PantallaRegistro extends PantallaBase {
         String usuario = tfUsuario.getText().trim();
         String clave = tfClave.getText();
         ResultadoRegistro r = GestorUsuarios.registrar(usuario, tfNombre.getText(), clave, tfConf.getText());
-        if (r != ResultadoRegistro.OK) {
-            lblError.setText(t("registro.error." + r.name()));
+        if (r.esError()) {
+
+            lblError.setText(t(r.getClaveMensaje()));
             return;
         }
         GestorUsuarios.iniciarSesion(usuario, clave);
@@ -179,5 +183,7 @@ public class PantallaRegistro extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); }
+    protected String pistaMusica() {
+        return pistaMenu();
+    }
 }

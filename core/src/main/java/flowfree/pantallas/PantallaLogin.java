@@ -18,8 +18,8 @@ import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-// Pantalla de inicio de sesión.
 public class PantallaLogin extends PantallaBase {
+
     private TextField tfUsuario, tfClave;
     private CheckBox cbVer;
     private Label lblError;
@@ -44,11 +44,17 @@ public class PantallaLogin extends PantallaBase {
         super.reconstruir();
     }
 
-    private static float redondear(float v) { return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f; }
+    private static float redondear(float v) {
+        return Math.round(Math.max(0f, Math.min(1f, v)) * 10f) / 10f;
+    }
 
     private void actualizarVols() {
-        if (lblVolMusica != null) lblVolMusica.setText(t("config.audio.musica", Math.round(volMusica * 100)));
-        if (lblVolEfectos != null) lblVolEfectos.setText(t("config.audio.efectos", Math.round(volEfectos * 100)));
+        if (lblVolMusica != null) {
+            lblVolMusica.setText(t("config.audio.musica", Math.round(volMusica * 100)));
+        }
+        if (lblVolEfectos != null) {
+            lblVolEfectos.setText(t("config.audio.efectos", Math.round(volEfectos * 100)));
+        }
     }
 
     private void setVolMusica(float v) {
@@ -173,15 +179,20 @@ public class PantallaLogin extends PantallaBase {
 
     private void ingresar() {
         ResultadoLogin r = GestorUsuarios.iniciarSesion(tfUsuario.getText().trim(), tfClave.getText());
-        if (r == ResultadoLogin.OK) {
-            Idiomas.cargar(Sesion.getPerfil().getIdioma());  // el idioma del perfil manda al entrar
-            juego.nav.reiniciarCon(new PantallaMenu(juego));  // se conservan volumen y pistas del usuario
+        if (r.esExitoso()) {
+
+            Idiomas.cargar(Sesion.getPerfil().getIdioma());
+            juego.nav.reiniciarCon(new PantallaMenu(juego));
+
         } else {
-            errorGuardado = t("login.error." + r.name());
+
+            errorGuardado = t(r.getClaveMensaje());
             lblError.setText(errorGuardado);
         }
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); }
+    protected String pistaMusica() {
+        return pistaMenu();
+    }
 }

@@ -6,58 +6,79 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Estadisticas acumuladas e historial de partidas del usuario.
- */
 public class Estadisticas implements Serializable {
 
     private static final long serialVersionUID = 1L;
     private static final int MAX_HISTORIAL = 200;
 
     private int partidasJugadas;
-    private int nivelesCompletados;          // compatibilidad con archivos antiguos
+    private int nivelesCompletados;
     private long tiempoTotalSeg;
     private int puntajeGeneral;
     private List<RegistroPartida> historial = new ArrayList<>();
-    private boolean[] nivelesUnicos;         // nivel completado al menos una vez
-    private int victorias;                   // intentos ganados (para el promedio)
+    private boolean[] nivelesUnicos;
+    private int victorias;
+    private long tiempoVictoriasSeg;
+    private boolean tiempoVictoriasInicializado = true;
 
     public synchronized void registrar(RegistroPartida r) {
         historial.add(r);
+
         while (historial.size() > MAX_HISTORIAL) {
             historial.remove(0);
         }
+
         partidasJugadas++;
+
         if (r.victoria) {
             victorias++;
+            tiempoVictoriasSeg += r.tiempoSeg;
+
             if (r.nivel >= 1 && r.nivel <= Partida.TOTAL_NIVELES) {
                 asegurarNivelesUnicos();
                 nivelesUnicos[r.nivel - 1] = true;
             }
         }
+
         nivelesCompletados = contarNivelesUnicos();
         tiempoTotalSeg += r.tiempoSeg;
     }
 
-    // Las estadisticas antiguas solo traen el historial: de ahi se deducen los niveles unicos.
-    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+    private void readObject(ObjectInputStream in)
+            throws IOException, ClassNotFoundException {
+
         in.defaultReadObject();
-        if (historial == null) historial = new ArrayList<>();   // archivos muy antiguos
+
+        if (historial == null) {
+            historial = new ArrayList<>();
+        }
+
         asegurarNivelesUnicos();
+
         int victoriasHistorial = 0;
-        if (historial != null) {
-            for (RegistroPartida r : historial) {
-                if (r.victoria) {
-                    victoriasHistorial++;
-                    if (r.nivel >= 1 && r.nivel <= Partida.TOTAL_NIVELES) {
-                        nivelesUnicos[r.nivel - 1] = true;
-                    }
+        long tiempoHistorial = 0;
+
+        for (RegistroPartida r : historial) {
+            if (r.victoria) {
+                victoriasHistorial++;
+                tiempoHistorial += r.tiempoSeg;
+
+                if (r.nivel >= 1 && r.nivel <= Partida.TOTAL_NIVELES) {
+                    nivelesUnicos[r.nivel - 1] = true;
                 }
             }
         }
+
         if (victorias <= 0) {
-            victorias = victoriasHistorial;      // archivos antiguos: se deduce del historial
+            victorias = victoriasHistorial;
         }
+
+        if (!tiempoVictoriasInicializado) {
+            tiempoVictoriasSeg = tiempoHistorial;
+            victorias = victoriasHistorial;
+            tiempoVictoriasInicializado = true;
+        }
+
         nivelesCompletados = contarNivelesUnicos();
     }
 
@@ -75,7 +96,9 @@ public class Estadisticas implements Serializable {
         asegurarNivelesUnicos();
         int t = 0;
         for (boolean b : nivelesUnicos) {
-            if (b) t++;
+            if (b) {
+                t++;
+            }
         }
         return t;
     }
@@ -104,10 +127,8 @@ public class Estadisticas implements Serializable {
         return new ArrayList<>(historial);
     }
 
-    /**
-     * Tiempo promedio por nivel ganado, en segundos.
-     */
+   
     public synchronized long getTiempoPromedioNivel() {
-        return victorias == 0 ? 0 : tiempoTotalSeg / victorias;
+        return victorias == 0 ? 0 : tiempoVictoriasSeg / victorias;
     }
 }

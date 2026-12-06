@@ -1,15 +1,11 @@
 package flowfree.juego;
 
-/**
- * Clase base ABSTRACTA de todo lo que se dibuja en el tablero (jerarquia de
- * elementos). El juego los trata a todos a traves de esta clase: POLIMORFISMO
- * (cada hijo se dibuja a su manera).
- */
-public abstract class ElementoJuego {
 
-    private final int capa;      // orden de dibujo: primero las capas bajas
+public class ElementoJuego {
 
-    protected ElementoJuego(int capa) {
+    private final int capa;
+
+    public ElementoJuego(int capa) {
         this.capa = capa;
     }
 
@@ -17,7 +13,11 @@ public abstract class ElementoJuego {
         return capa;
     }
 
-    public abstract void dibujar(Dibujante d, Geometria g);
+    public void dibujar(Dibujante d, Geometria g) {
+        
+    }
 
-    public abstract String getNombre();
+    public String getNombre() {
+        return "ElementoJuego";
+    }
 }

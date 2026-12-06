@@ -14,14 +14,6 @@ import flowfree.niveles.NivelBase;
 import flowfree.persistencia.GestorPartidas;
 import flowfree.persistencia.GestorUsuarios;
 
-/**
- * Coordina un nivel con TRES hilos: logica y eventos, temporizador y guardado
- * automatico.
- *
- * El hilo grafico (pantalla) solo ENCOLA eventos (trazoInicio, trazoMover...) y
- * lee el estado para dibujar. El hilo de logica los procesa en orden. Todo lo
- * compartido (tablero, partida, estadisticas) esta sincronizado.
- */
 public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
 
     public static final long AUTOGUARDADO_MS = 30_000;
@@ -242,21 +234,17 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
             ultimaF = nf;
             ultimaC = nc;
             if (res == Tablero.COMPLETO) {
-                oyente.alEfecto(Efecto.ACIERTO);
+                oyente.notificarParejaConectada();
                 mensajes.encolar("msg.pareja");
             }
         }
     }
 
-    /**
-     * Suena y avisa solo cuando de verdad sube el numero de fallos (un fallo
-     * por casilla bloqueada distinta).
-     */
     private void avisarFallo() {
         int f = tablero.getFallos();
         if (f > fallosAvisados) {
             fallosAvisados = f;
-            oyente.alEfecto(Efecto.FALLO);
+            oyente.notificarFallo();
             mensajes.encolar("msg.fallo");
         }
         comprobarVidas();
@@ -300,9 +288,17 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         if (r.desbloqueoSiguiente) {
             mensajes.encolar("msg.desbloqueado");
         }
-        oyente.alEfecto(Efecto.VICTORIA);
-        oyente.alGanar(new ResumenNivel(seg, mov, Reglas.movimientosIdeales(nivel), fal, punt, est,
-                r.nuevoRecord, r.juegoCompletado, r.desbloqueoSiguiente));
+        oyente.notificarVictoria(
+                new ResumenNivel(
+                        seg,
+                        mov,
+                        Reglas.movimientosIdeales(nivel),
+                        fal,
+                        punt,
+                        est,
+                        r.nuevoRecord,
+                        r.juegoCompletado,
+                        r.desbloqueoSiguiente));
     }
 
     private void perder(String claveMotivo) {
@@ -312,8 +308,7 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         hiloTiempo.pausar();
         partida.limpiarTablero();
         GestorPartidas.alPerderNivel(partida, nivel.getNumero(), hiloTiempo.getSegundos());
-        oyente.alEfecto(Efecto.DERROTA);
-        oyente.alPerder(claveMotivo);
+        oyente.notificarDerrota(claveMotivo);
     }
 
     private void reiniciarInterno() {
