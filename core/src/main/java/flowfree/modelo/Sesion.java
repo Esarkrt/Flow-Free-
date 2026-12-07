@@ -46,7 +46,4 @@ public final class Sesion {
         return carpeta;
     }
 
-    public static synchronized void setCarpeta(File c) {
-        carpeta = c;
-    }
 }

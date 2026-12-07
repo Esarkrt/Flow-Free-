@@ -5,7 +5,6 @@ public class HiloGuardado extends HiloControlado {
     private final long periodoMs;
     private final Runnable accion;
     private long acumulado = 0;
-    private volatile int guardados = 0;
 
     public HiloGuardado(long periodoMs, Runnable accion) {
         super("guardado");
@@ -28,13 +27,9 @@ public class HiloGuardado extends HiloControlado {
         acumulado = 0;
         try {
             accion.run();
-            guardados++;
         } catch (RuntimeException e) {
             System.err.println("[Guardado] Error en el autoguardado: " + e);
         }
     }
 
-    public int getGuardados() {
-        return guardados;
-    }
 }

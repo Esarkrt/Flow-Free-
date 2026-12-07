@@ -476,9 +476,6 @@ public class PantallaNivel extends PantallaBase {
     public void render(float delta) {
         ScreenUtils.clear(Constantes.COLOR_FONDO);
         stage.getViewport().apply();
-        if (!controlador.isPausado() && !controlador.isTerminado()) {
-            controlador.getJuego().actualizar(delta);
-        }
         if (!controlador.isPausado()) {
             sr.setProjectionMatrix(stage.getCamera().combined);
             Gdx.gl.glEnable(GL20.GL_BLEND);

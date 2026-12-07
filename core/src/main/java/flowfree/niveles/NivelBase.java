@@ -32,14 +32,6 @@ public class NivelBase {
         return new int[0][];
     }
 
-    public int[][] getObstaculos() {
-        return new int[0][];
-    }
-
-    public int[][][] getObstaculosMoviles() {
-        return new int[0][][];
-    }
-
     public int getNumero() {
         return numero;
     }
@@ -70,8 +62,7 @@ public class NivelBase {
 
     public int getCasillasLibres() {
         return tamano * tamano
-                - getMuros().length
-                - getObstaculos().length;
+                - getMuros().length;
     }
 
     public boolean hayPared(int r1, int c1, int r2, int c2) {

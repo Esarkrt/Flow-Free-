@@ -19,26 +19,6 @@ public final class Pistas {
         return "nivel_" + nivel;
     }
 
-    public static String claveNombre(String id) {
-        return "pista." + id;
-    }
-
-    public static String desplazar(String id, int delta) {
-        int i = 0;
-
-        for (int k = 0; k < ELEGIBLES.length; k++) {
-            if (ELEGIBLES[k].equals(id)) {
-                i = k;
-                break;
-            }
-        }
-
-        return ELEGIBLES[
-            ((i + delta) % ELEGIBLES.length + ELEGIBLES.length)
-            % ELEGIBLES.length
-        ];
-    }
-
     public static boolean esValida(String id) {
         for (String p : ELEGIBLES) {
             if (p.equals(id)) {

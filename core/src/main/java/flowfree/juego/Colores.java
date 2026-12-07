@@ -7,8 +7,6 @@ public final class Colores {
     public static final int CUADRICULA = rgba(34, 40, 72, 255);
     public static final int PARED = rgba(140, 240, 190, 255);
     public static final int MURO = rgba(60, 64, 90, 255);
-    public static final int OBSTACULO_FONDO = rgba(70, 52, 44, 255);
-    public static final int OBSTACULO_ARO = rgba(255, 220, 120, 255);
 
     private Colores() {
     }

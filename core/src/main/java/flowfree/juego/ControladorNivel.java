@@ -212,11 +212,6 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
                 nc += Integer.signum(dc);
             }
             int res = tablero.moverA(nf, nc);
-            if (res == Tablero.OBSTACULO) {
-                ultimaF = ultimaC = -1;
-                avisarFallo();
-                return;
-            }
             if (res == Tablero.INVALIDO) {
                 avisarFallo();
                 return;

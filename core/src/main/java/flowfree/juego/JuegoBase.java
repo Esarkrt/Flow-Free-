@@ -12,7 +12,6 @@ public abstract class JuegoBase {
 
     public abstract void iniciar();
 
-    public abstract void actualizar(float delta);
 
     public abstract void dibujar(Dibujante d, Geometria g);
 

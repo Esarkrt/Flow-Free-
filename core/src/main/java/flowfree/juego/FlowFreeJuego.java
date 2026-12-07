@@ -10,7 +10,6 @@ public class FlowFreeJuego extends JuegoBase {
 
     private final Tablero tablero;
     private final List<ElementoJuego> fijos = new ArrayList<>();
-    private float reloj = 0f;
 
     public FlowFreeJuego(NivelBase nivel) {
         super(nivel);
@@ -23,19 +22,10 @@ public class FlowFreeJuego extends JuegoBase {
         for (int[] m : nivel.getMuros()) {
             fijos.add(new Muro(m[0], m[1]));
         }
-        for (int[] o : nivel.getObstaculos()) {
-            fijos.add(new Obstaculo(o[0], o[1]));
-        }
         for (int[] p : nivel.getParedes()) {
             fijos.add(new Pared(p[0], p[1], p[2], p[3]));
         }
 
-    }
-
-    @Override
-    public void actualizar(float delta) {
-        reloj += delta;
-        tablero.actualizarObstaculos(delta);
     }
 
     @Override
@@ -45,9 +35,6 @@ public class FlowFreeJuego extends JuegoBase {
 
     public List<ElementoJuego> elementos() {
         List<ElementoJuego> lista = new ArrayList<>(fijos);
-        for (int[] p : tablero.getPosicionesObstaculosMoviles()) {
-            lista.add(new Obstaculo(p[0], p[1]));
-        }
         char[] et = nivel.getEtiquetas();
         for (int i = 0; i < tablero.getNumParejas(); i++) {
             int color = Colores.de(et[i]);
@@ -95,7 +82,4 @@ public class FlowFreeJuego extends JuegoBase {
         return tablero;
     }
 
-    public float getReloj() {
-        return reloj;
-    }
 }

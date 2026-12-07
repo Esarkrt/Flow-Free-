@@ -26,10 +26,6 @@ public final class EventoJuego {
             return requiereCoordenadas;
         }
 
-        public boolean esAccionJugador() {
-            return accionJugador;
-        }
-
         public boolean esEventoSistema() {
             return !accionJugador;
         }

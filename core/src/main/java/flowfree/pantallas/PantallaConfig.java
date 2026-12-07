@@ -56,10 +56,6 @@ public class PantallaConfig extends PantallaBase {
             this.constructorUI = constructorUI;
         }
 
-        public String getClaveTraduccion() {
-            return claveTraduccion;
-        }
-
         public String getTitulo() {
             return t(claveTraduccion);
         }
@@ -259,6 +255,15 @@ public class PantallaConfig extends PantallaBase {
         c.add(texto(t("config.usuario"))).width(420).left().row();
         Label usuario = new Label("@" + p.getUsuario(), skin);
         c.add(usuario).width(420).left().padBottom(10).row();
+        final TextField tfUsuario = new TextField(p.getUsuario(), skin);
+        tfUsuario.setMaxLength(20);
+        c.add(tfUsuario).width(420).height(46).padBottom(6).row();
+        c.add(crearBoton(t("config.usuario.cambiar"), () -> {
+            String resultado = GestorUsuarios.cambiarUsuario(tfUsuario.getText().trim());
+            boolean ok = "config.usuario.ok".equals(resultado);
+            aviso(ok, t(resultado));
+            reconstruir();
+        })).width(420).height(46).padBottom(10).row();
 
         c.add(crearTitulo(t("config.nombre.titulo"))).left().padTop(6).padBottom(4).row();
         c.add(texto(t("config.nombre.actual", p.getNombreCompleto()))).width(420).left().padBottom(6).row();

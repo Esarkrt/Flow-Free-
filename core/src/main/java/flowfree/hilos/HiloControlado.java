@@ -80,7 +80,4 @@ public abstract class HiloControlado extends Thread {
         }
     }
 
-    public boolean estaVivo() {
-        return activo && isAlive();
-    }
 }

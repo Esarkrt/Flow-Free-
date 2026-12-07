@@ -2,6 +2,8 @@ package flowfree.persistencia;
 
 import flowfree.modelo.*;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -129,6 +131,39 @@ public final class GestorUsuarios {
         String sal = Seguridad.nuevaSal();
         p.setClave(sal, Seguridad.hash(nueva, sal));
         return guardarSesion() ? ResultadoClave.OK : ResultadoClave.ERROR_ARCHIVO;
+    }
+
+    public static synchronized String cambiarUsuario(String nuevo) {
+        if (!Sesion.activa()) return "config.usuario.error";
+        if (!usuarioValido(nuevo)) return "registro.error.USUARIO_INVALIDO";
+        Perfil perfil = Sesion.getPerfil();
+        String anterior = perfil.getUsuario();
+        if (anterior.equals(nuevo)) return "config.usuario.ok";
+        File origen = Sesion.getCarpeta();
+        File existente = carpetaDe(nuevo);
+        if (existente != null && !existente.equals(origen)) return "registro.error.USUARIO_EXISTE";
+        if (existente != null) return "config.usuario.mayusculas";
+        File destino = new File(dirUsuarios(), nuevo);
+        if (!guardarSesion()) return "config.usuario.error";
+        try {
+            Files.move(origen.toPath(), destino.toPath());
+        } catch (IOException | SecurityException e) {
+            return "config.usuario.error";
+        }
+        perfil.setUsuario(nuevo);
+        if (!GestorArchivos.guardar(perfil, fPerfil(destino))) {
+            perfil.setUsuario(anterior);
+            try {
+                Files.move(destino.toPath(), origen.toPath());
+            } catch (IOException | SecurityException e) {
+                perfil.setUsuario(nuevo);
+                Sesion.iniciar(perfil, Sesion.getPreferencias(), Sesion.getEstadisticas(), destino);
+                guardarSesion();
+            }
+            return "config.usuario.error";
+        }
+        Sesion.iniciar(perfil, Sesion.getPreferencias(), Sesion.getEstadisticas(), destino);
+        return "config.usuario.ok";
     }
 
     public static boolean cambiarNombreCompleto(String nombre) {

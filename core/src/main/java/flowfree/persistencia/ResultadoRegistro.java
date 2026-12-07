@@ -45,18 +45,6 @@ public enum ResultadoRegistro {
         return esError() && esErrorUsuario();
     }
 
-    public boolean esErrorClave() {
-
-        return this == CLAVE_DEBIL
-                || this == CLAVES_DISTINTAS;
-    }
-
-    public boolean esErrorNombreUsuario() {
-
-        return this == USUARIO_INVALIDO
-                || this == USUARIO_EXISTE;
-    }
-
     public String getClaveMensaje() {
 
         if (esExitoso()) {

@@ -38,14 +38,6 @@ public enum ResultadoLogin {
         return errorPersistencia;
     }
 
-    public boolean puedeReintentar() {
-        return esError() && esErrorUsuario();
-    }
-
-    public boolean requiereCorregirClave() {
-        return this == CLAVE_INCORRECTA;
-    }
-
     public String getClaveMensaje() {
 
         if (esExitoso()) {

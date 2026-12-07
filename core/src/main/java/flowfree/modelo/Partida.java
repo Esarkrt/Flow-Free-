@@ -41,10 +41,6 @@ public class Partida implements Serializable {
         return slot;
     }
 
-    public synchronized long getFechaCreacion() {
-        return fechaCreacion;
-    }
-
     public synchronized long getFechaGuardado() {
         return fechaGuardado;
     }
@@ -69,10 +65,6 @@ public class Partida implements Serializable {
         return estrellas[nivel - 1];
     }
 
-    public synchronized int getPuntajeNivel(int nivel) {
-        return puntajes[nivel - 1];
-    }
-
     public synchronized boolean estaCompletado(int nivel) {
         return nivel >= 1 && nivel <= TOTAL_NIVELES && estrellas[nivel - 1] > 0;
     }
@@ -95,10 +87,6 @@ public class Partida implements Serializable {
             t += p;
         }
         return t;
-    }
-
-    public synchronized boolean estaTerminada() {
-        return estaCompletado(TOTAL_NIVELES) && getNivelAlcanzado() == TOTAL_NIVELES;
     }
 
     public synchronized int nivelesCompletados() {

@@ -32,8 +32,6 @@ public class Navegador {
         for (PantallaBase v : viejas) v.dispose();
     }
 
-    public boolean puedeRegresar() { return pila.size() > 1; }
-
     public void limpiar() {
         for (PantallaBase p : pila) p.dispose();
         pila.clear();

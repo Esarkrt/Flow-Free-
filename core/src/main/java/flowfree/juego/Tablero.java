@@ -8,7 +8,7 @@ import java.util.List;
 
 public class Tablero {
 
-    public static final int IGNORADO = 0, AVANZO = 1, INVALIDO = 2, OBSTACULO = 3, COMPLETO = 4;
+    public static final int IGNORADO = 0, AVANZO = 1, INVALIDO = 2, COMPLETO = 4;
 
     private final NivelBase nivel;
     private final int n;
@@ -16,12 +16,8 @@ public class Tablero {
     private final int[][] extremos;
     private final int[][] dueno;
     private final boolean[][] bloqueada;
-    private final boolean[][] esObstaculo;
     private final List<List<int[]>> caminos = new ArrayList<>();
     private final boolean[] conectado;
-    private final int[][][] obstaculosMoviles;
-    private final int[] indiceMovil;
-    private float relojMoviles = 0f;
 
     private int activo = -1;
     private boolean cambio = false;
@@ -60,18 +56,10 @@ public class Tablero {
         this.extremos = new int[k][4];
         this.dueno = new int[n][n];
         this.bloqueada = new boolean[n][n];
-        this.esObstaculo = new boolean[n][n];
         this.conectado = new boolean[k];
-        this.obstaculosMoviles = nivel.getObstaculosMoviles();
-        this.indiceMovil = new int[obstaculosMoviles.length];
         for (int[] m : nivel.getMuros()) {
             bloqueada[m[0]][m[1]] = true;
         }
-        for (int[] o : nivel.getObstaculos()) {
-            bloqueada[o[0]][o[1]] = true;
-            esObstaculo[o[0]][o[1]] = true;
-        }
-        aplicarObstaculosMoviles();
         for (int i = 0; i < k; i++) {
             int[][] e = nivel.getExtremos(i);
             extremos[i] = new int[]{e[0][0], e[0][1], e[1][0], e[1][1]};
@@ -96,9 +84,6 @@ public class Tablero {
         movimientos = 0;
         fallos = 0;
         falloF = falloC = -1;
-        relojMoviles = 0f;
-        java.util.Arrays.fill(indiceMovil, 0);
-        aplicarObstaculosMoviles();
     }
 
     private boolean dentro(int r, int c) {
@@ -198,11 +183,6 @@ public class Tablero {
         if (nivel.hayPared(cab[0], cab[1], r, c)) {
             return invalido(r, c);
         }
-        if (esObstaculo[r][c]) {
-            contarFallo(r, c);
-            cancelarTrazo();
-            return OBSTACULO;
-        }
         if (bloqueada[r][c]) {
             return invalido(r, c);
         }
@@ -285,10 +265,6 @@ public class Tablero {
         return true;
     }
 
-    public synchronized boolean puedeDeshacer() {
-        return !pilaDeshacer.isEmpty() && activo < 0;
-    }
-
     public synchronized int[][][] getTrazos() {
         int[][][] copia = new int[k][][];
         for (int i = 0; i < k; i++) {
@@ -316,7 +292,7 @@ public class Tablero {
             }
             for (int j = 1; j < camino.length; j++) {
                 int res = moverA(camino[j][0], camino[j][1]);
-                if (res == OBSTACULO || res == INVALIDO) {
+                if (res == INVALIDO) {
                     break;
                 }
             }
@@ -327,39 +303,6 @@ public class Tablero {
         movimientos = Math.max(0, movimientosGuardados);
     }
 
-    private static final float SEGUNDOS_POR_PASO = 2.5f;
-
-    public synchronized void actualizarObstaculos(float delta) {
-        if (obstaculosMoviles.length == 0) {
-            return;
-        }
-        relojMoviles += Math.max(0f, delta);
-        while (relojMoviles >= SEGUNDOS_POR_PASO) {
-            relojMoviles -= SEGUNDOS_POR_PASO;
-            for (int i = 0; i < indiceMovil.length; i++) {
-                indiceMovil[i] = (indiceMovil[i] + 1) % obstaculosMoviles[i].length;
-            }
-            aplicarObstaculosMoviles();
-        }
-    }
-
-    private void aplicarObstaculosMoviles() {
-        for (int i = 0; i < obstaculosMoviles.length; i++) {
-            for (int[] p : obstaculosMoviles[i]) {
-                esObstaculo[p[0]][p[1]] = false;
-            }
-            int[] actual = obstaculosMoviles[i][indiceMovil[i]];
-            esObstaculo[actual[0]][actual[1]] = true;
-        }
-    }
-
-    public synchronized int[][] getPosicionesObstaculosMoviles() {
-        int[][] pos = new int[indiceMovil.length][];
-        for (int i = 0; i < indiceMovil.length; i++) {
-            pos[i] = obstaculosMoviles[i][indiceMovil[i]].clone();
-        }
-        return pos;
-    }
 
     private int indiceEn(List<int[]> cam, int r, int c) {
         for (int i = 0; i < cam.size(); i++) {
@@ -502,14 +445,6 @@ public class Tablero {
 
     public synchronized int getFallos() {
         return fallos;
-    }
-
-    public synchronized int getActivo() {
-        return activo;
-    }
-
-    public synchronized int getDueno(int r, int c) {
-        return dueno[r][c];
     }
 
     public synchronized List<int[]> getCamino(int col) {

@@ -54,10 +54,6 @@ public class Camino extends ElementoJuego {
         );
     }
 
-    public int cantidad() {
-        return celdas.size();
-    }
-
     @Override
     public String getNombre() {
         return "Camino";

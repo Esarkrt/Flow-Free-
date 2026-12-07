@@ -22,16 +22,8 @@ public enum Efecto {
         this.finNivel = finNivel;
     }
 
-    public String getArchivo() {
-        return archivo;
-    }
-
     public String getRuta() {
         return RUTA_BASE + archivo;
-    }
-
-    public float getFactorVolumen() {
-        return factorVolumen;
     }
 
     public boolean esFinNivel() {
