@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-/** Avatares: 8 imagenes incluidas en el proyecto (assets/avatares) y la foto propia del usuario (avatar.png en su carpeta). */
 public final class Avatares {
     public static final String PERSONALIZADO = "personalizado";
     public static final String[] PREDETERMINADOS = { "avatar_1", "avatar_2", "avatar_3", "avatar_4", "avatar_5", "avatar_6", "avatar_7", "avatar_8" };
@@ -58,7 +57,6 @@ public final class Avatares {
         return t;
     }
 
-    /** Un actor con el avatar. Si la imagen no se puede cargar, un cuadro de color con la inicial. */
     public static Actor crear(Main juego, String id, String nombre) {
         Texture t = textura(id);
         if (t != null) return new Image(t);
@@ -73,7 +71,6 @@ public final class Avatares {
         return s;
     }
 
-    /** Hay que llamarlo cuando cambia la foto propia, para que se vuelva a leer del disco. */
     public static void invalidarPersonalizado() {
         Iterator<Map.Entry<String, Texture>> it = cache.entrySet().iterator();
         while (it.hasNext()) {

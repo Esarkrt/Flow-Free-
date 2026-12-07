@@ -361,7 +361,7 @@ public class PantallaConfig extends PantallaBase {
         for (int i = 0; i < ids.size(); i++) {
             final String id = ids.get(i);
             Table celda = new Table();
-            celda.setBackground(juego.redondeado(id.equals(avatarSel) ? new Color(0.35f, 0.85f, 0.45f, 1f) : new Color(0.16f, 0.18f, 0.26f, 1f), 16));   // el elegido se resalta
+            celda.setBackground(juego.redondeado(id.equals(avatarSel) ? new Color(0.35f, 0.85f, 0.45f, 1f) : new Color(0.16f, 0.18f, 0.26f, 1f), 16));
             Actor av = Avatares.crear(juego, id, Sesion.getPerfil().getUsuario());
             av.addListener(new ClickListener() {
                 @Override

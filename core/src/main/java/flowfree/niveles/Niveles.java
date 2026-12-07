@@ -1,8 +1,5 @@
 package flowfree.niveles;
 
-/**
- * Fabrica de niveles: crea el NivelN segun su numero.
- */
 public final class Niveles {
 
     public static final int TOTAL = 8;

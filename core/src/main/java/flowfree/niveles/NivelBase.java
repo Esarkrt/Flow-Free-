@@ -1,7 +1,6 @@
 
 package flowfree.niveles;
 
-
 public class NivelBase {
 
     protected final int numero;

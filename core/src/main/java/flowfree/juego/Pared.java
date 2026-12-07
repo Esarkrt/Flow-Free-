@@ -22,7 +22,6 @@ public class Pared extends ElementoJuego {
 
         if (f1 == f2) {
 
-            // Pared vertical
             float x = g.x0 + Math.max(c1, c2) * g.cs;
 
             float yb = g.y0
@@ -35,7 +34,6 @@ public class Pared extends ElementoJuego {
 
         } else {
 
-            // Pared horizontal
             float y = g.y0
                     + (g.n - Math.max(f1, f2)) * g.cs;
 
@@ -52,7 +50,6 @@ public class Pared extends ElementoJuego {
 
         float grosor = 5f;
 
-        // Sombra exterior
         d.lineaRedondeada(
                 x1, y1, x2, y2,
                 grosor + 2.5f,
@@ -60,7 +57,6 @@ public class Pared extends ElementoJuego {
                 sombra
         );
 
-        // Cuerpo de la pared
         d.lineaRedondeada(
                 x1, y1, x2, y2,
                 grosor,

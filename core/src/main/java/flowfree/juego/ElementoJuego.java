@@ -1,6 +1,5 @@
 package flowfree.juego;
 
-
 public class ElementoJuego {
 
     private final int capa;
@@ -14,7 +13,7 @@ public class ElementoJuego {
     }
 
     public void dibujar(Dibujante d, Geometria g) {
-        
+
     }
 
     public String getNombre() {

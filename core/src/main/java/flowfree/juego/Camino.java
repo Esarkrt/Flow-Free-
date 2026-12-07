@@ -21,7 +21,6 @@ public class Camino extends ElementoJuego {
 
         float grosor = g.cs * 0.34f;
 
-        // Sombra exterior
         int sombra = Colores.conAlfa(
                 Colores.NEGRO, 0.45f);
 
@@ -33,7 +32,6 @@ public class Camino extends ElementoJuego {
                 sombra
         );
 
-        // Cuerpo de la tuberia
         d.dibujarTrayectoria(
                 celdas,
                 g,
@@ -42,7 +40,6 @@ public class Camino extends ElementoJuego {
                 color
         );
 
-        // Brillo central
         int brillo = Colores.conAlfa(
                 Colores.aclarar(color, 0.45f),
                 0.55f

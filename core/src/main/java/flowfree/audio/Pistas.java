@@ -1,10 +1,8 @@
 
 package flowfree.audio;
 
-
 public final class Pistas {
 
-    
     public static final String[] ELEGIBLES = {
         "Menu1",
         "Menu2",

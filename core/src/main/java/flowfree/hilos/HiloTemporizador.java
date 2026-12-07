@@ -43,7 +43,7 @@ public class HiloTemporizador extends HiloControlado {
 
             long ahora = System.nanoTime();
 
-            if (!enPausa) {
+            if (!enPausa && ultimoNano != 0L) {
 
                 acumuladoMs +=
                         (ahora - ultimoNano) / 1_000_000L;
@@ -66,7 +66,6 @@ public class HiloTemporizador extends HiloControlado {
             }
         }
 
-        // Notificaciones fuera del bloque synchronized.
         oyente.notificarCiclo(
                 desde, hasta, avisarAgotado);
     }
@@ -78,7 +77,7 @@ public class HiloTemporizador extends HiloControlado {
 
             long ahora = System.nanoTime();
 
-            if (!enPausa) {
+            if (!enPausa && ultimoNano != 0L) {
 
                 acumuladoMs +=
                         (ahora - ultimoNano) / 1_000_000L;
@@ -101,6 +100,15 @@ public class HiloTemporizador extends HiloControlado {
         }
 
         super.reanudar();
+    }
+
+    public void restaurarCuenta(long tiempoMs) {
+        synchronized (reloj) {
+            acumuladoMs = Math.max(0L, tiempoMs);
+            segundoAvisado = (int) (acumuladoMs / 1000L);
+            agotado = false;
+            ultimoNano = System.nanoTime();
+        }
     }
 
     public void reiniciarCuenta() {

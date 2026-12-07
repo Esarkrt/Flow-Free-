@@ -1,9 +1,5 @@
 package flowfree.niveles;
 
-/**
- * Nivel 2: 6x6. 6 parejas; 4 muros, 3 paredes.
- * Cada camino cubre todas las casillas libres (recorrido Hamiltoniano).
- */
 public class Nivel2 extends NivelBase {
 
     public Nivel2() {
@@ -37,7 +33,7 @@ public class Nivel2 extends NivelBase {
     @Override
     public int[][][] getSolucion() {
         return new int[][][] {
-            {{4, 3}, {5, 3}, {5, 2}, {4, 2}, {4, 1}, {5, 1}, {5, 0}, {4, 0}, 
+            {{4, 3}, {5, 3}, {5, 2}, {4, 2}, {4, 1}, {5, 1}, {5, 0}, {4, 0},
               {3, 0}},
             {{2, 0}, {1, 0}, {0, 0}, {0, 1}},
             {{1, 1}, {1, 2}, {0, 2}, {0, 3}},

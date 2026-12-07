@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 
-// Cuentas en datos/usuarios (perfil, prefs, stats, partidas).
 public final class GestorUsuarios {
     public static final String AVATAR_POR_DEFECTO = "avatar_1";
     private static final Pattern USUARIO_VALIDO = Pattern.compile("^[A-Za-z0-9_]{3,20}$");
@@ -20,19 +19,14 @@ public final class GestorUsuarios {
     public static void setRaiz(File r) { raiz = r; }
     private static File dirUsuarios() { return new File(raiz, "usuarios"); }
 
-    /** Verifica que exista la carpeta del sistema al iniciar. */
     public static void inicializar() { dirUsuarios().mkdirs(); }
 
-    // ------------------------------------------------------------ utilidades
-    /** Un nombre de usuario se usa como nombre de carpeta: solo letras, numeros y _ (evita rutas como "../"). */
     public static boolean usuarioValido(String u) { return u != null && USUARIO_VALIDO.matcher(u).matches(); }
 
-    /** Nombre visible: sin espacios sobrantes y en una sola linea. */
     private static String limpiarNombre(String n) {
         return n == null ? "" : n.trim().replaceAll("\\s+", " ");
     }
 
-    /** Carpeta real del usuario (sin distinguir mayusculas, como Windows) o null si no existe. */
     private static File carpetaDe(String usuario) {
         if (!usuarioValido(usuario)) return null;
         File[] hijos = dirUsuarios().listFiles();
@@ -48,7 +42,6 @@ public final class GestorUsuarios {
     private static File fPrefs(File c) { return new File(c, "preferencias.dat"); }
     private static File fStats(File c) { return new File(c, "estadisticas.dat"); }
 
-    // ------------------------------------------------------------ registro
     public static ResultadoRegistro registrar(String usuario, String nombreCompleto, String clave, String confirmacion) {
         if (usuario == null || usuario.isEmpty() || clave == null || clave.isEmpty()) return ResultadoRegistro.CAMPOS_VACIOS;
         String nombre = limpiarNombre(nombreCompleto);
@@ -67,31 +60,28 @@ public final class GestorUsuarios {
                 && GestorArchivos.guardar(new Preferencias(), fPrefs(carpeta))
                 && GestorArchivos.guardar(new Estadisticas(), fStats(carpeta));
         if (!ok) {
-            GestorArchivos.borrarRecursivo(carpeta);          // no dejar una cuenta a medias
+            GestorArchivos.borrarRecursivo(carpeta);
             return ResultadoRegistro.ERROR_ARCHIVO;
         }
         return ResultadoRegistro.OK;
     }
 
-    // ------------------------------------------------------------ inicio de sesion
     public static ResultadoLogin iniciarSesion(String usuario, String clave) {
         if (usuario == null || usuario.isEmpty() || clave == null || clave.isEmpty()) return ResultadoLogin.CAMPOS_VACIOS;
         File carpeta = carpetaDe(usuario);
         if (carpeta == null) return ResultadoLogin.USUARIO_INEXISTENTE;
 
         Perfil perfil = GestorArchivos.cargar(fPerfil(carpeta), Perfil.class);
-        if (perfil == null) return ResultadoLogin.ARCHIVO_DANADO;     // sin perfil no se puede verificar la clave
+        if (perfil == null) return ResultadoLogin.ARCHIVO_DANADO;
         if (!Seguridad.formatoValido(perfil.getSal(), perfil.getHashClave())) return ResultadoLogin.ARCHIVO_DANADO;
         if (!Seguridad.verificar(clave, perfil.getSal(), perfil.getHashClave())) return ResultadoLogin.CLAVE_INCORRECTA;
 
-        // los demas archivos se recrean si faltan o estan danados
         Preferencias prefs = GestorArchivos.cargar(fPrefs(carpeta), Preferencias.class);
         if (prefs == null) { prefs = new Preferencias(); GestorArchivos.guardar(prefs, fPrefs(carpeta)); }
         Estadisticas stats = GestorArchivos.cargar(fStats(carpeta), Estadisticas.class);
         if (stats == null) { stats = new Estadisticas(); GestorArchivos.guardar(stats, fStats(carpeta)); }
         carpetaPartidas(carpeta).mkdirs();
 
-        // El idioma se guarda en el perfil (requisito 4.5.d); se sincroniza con las preferencias.
         String idioma = "en".equals(perfil.getIdioma()) ? "en" : "es";
         perfil.setIdioma(idioma);
         prefs.setIdioma(idioma);
@@ -102,31 +92,28 @@ public final class GestorUsuarios {
         return ResultadoLogin.OK;
     }
 
-    /** Guarda en disco todo lo que hay en la sesion (perfil, preferencias y estadisticas). */
     public static synchronized boolean guardarSesion() {
         if (!Sesion.activa()) return false;
         File c = Sesion.getCarpeta();
         Estadisticas est = Sesion.getEstadisticas();
         Perfil per = Sesion.getPerfil();
         Preferencias pre = Sesion.getPreferencias();
-        if (c == null || est == null || per == null || pre == null) return false;   // sesion cerrada mientras tanto
-        // Los setters de Perfil/Preferencias usan synchronized sobre el propio objeto: se serializa con el mismo candado.
+        if (c == null || est == null || per == null || pre == null) return false;
+
         boolean ok;
         synchronized (per) { ok = GestorArchivos.guardar(per, fPerfil(c)); }
         synchronized (pre) { ok &= GestorArchivos.guardar(pre, fPrefs(c)); }
-        synchronized (est) {                       // otro hilo podria estar registrando una partida
+        synchronized (est) {
             ok &= GestorArchivos.guardar(est, fStats(c));
         }
         return ok;
     }
 
-    /** Mismo candado que guardarSesion(): el guardado en segundo plano nunca ve una sesion cerrada a medias. */
     public static synchronized void cerrarSesion() {
         guardarSesion();
         Sesion.cerrar();
     }
 
-    // ------------------------------------------------------------ cambios en la cuenta
     public static boolean cambiarAvatar(String avatar) {
         if (!Sesion.activa() || avatar == null) return false;
         Sesion.getPerfil().setAvatar(avatar);
@@ -144,7 +131,6 @@ public final class GestorUsuarios {
         return guardarSesion() ? ResultadoClave.OK : ResultadoClave.ERROR_ARCHIVO;
     }
 
-    /** Cambia el nombre visible; el nombre de usuario de la cuenta no se modifica. */
     public static boolean cambiarNombreCompleto(String nombre) {
         if (!Sesion.activa()) return false;
         String limpio = limpiarNombre(nombre);
@@ -153,7 +139,6 @@ public final class GestorUsuarios {
         return guardarSesion();
     }
 
-    /** Elimina la cuenta completa (carpeta del usuario) y cierra la sesion. */
     public static synchronized boolean eliminarCuenta() {
         if (!Sesion.activa()) return false;
         File c = Sesion.getCarpeta();
@@ -162,8 +147,6 @@ public final class GestorUsuarios {
         return !c.exists();
     }
 
-    // ------------------------------------------------------------ ranking (recursivo)
-    /** Los mejores 'max' jugadores por puntaje, recorriendo todas las carpetas de usuario. */
     public static List<EntradaRanking> ranking(int max) {
         List<EntradaRanking> todos = new ArrayList<>();
         recolectar(dirUsuarios(), todos);
@@ -177,13 +160,12 @@ public final class GestorUsuarios {
         return todos.size() > max ? new ArrayList<>(todos.subList(0, max)) : todos;
     }
 
-    /** RECURSIVA (archivos): baja por las carpetas y, al hallar estadisticas.dat, agrega una entrada. */
     private static void recolectar(File f, List<EntradaRanking> out) {
-        if (f == null || !f.exists()) return;                 // condicion de parada
+        if (f == null || !f.exists()) return;
         if (f.isDirectory()) {
             File[] hijos = f.listFiles();
             if (hijos == null) return;
-            for (File h : hijos) recolectar(h, out);           // llamada recursiva
+            for (File h : hijos) recolectar(h, out);
         } else if (f.getName().equals("estadisticas.dat")) {
             Estadisticas e = GestorArchivos.cargar(f, Estadisticas.class);
             if (e != null) out.add(new EntradaRanking(f.getParentFile().getName(), e.getPuntajeGeneral(), e.getNivelesCompletados()));

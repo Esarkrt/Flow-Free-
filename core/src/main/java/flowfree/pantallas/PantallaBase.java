@@ -21,10 +21,6 @@ import flowfree.modelo.Sesion;
 import flowfree.util.Constantes;
 import flowfree.util.Fuentes;
 
-/**
- * Clase base concreta de las pantallas.
- * Proporciona los comportamientos comunes de la interfaz.
- */
 public class PantallaBase implements Screen {
 
     protected final Main juego;
@@ -42,8 +38,7 @@ public class PantallaBase implements Screen {
     }
 
     protected void construirUI() {
-        // Las pantallas hijas sobrescriben este metodo
-        // para construir su interfaz particular.
+
     }
 
     protected String pistaMusica() {
@@ -111,7 +106,6 @@ public class PantallaBase implements Screen {
 
         fondo.begin(ShapeRenderer.ShapeType.Filled);
 
-        // Degradado vertical
         int bandas = 36;
 
         for (int i = 0; i < bandas; i++) {
@@ -131,7 +125,6 @@ public class PantallaBase implements Screen {
                     Constantes.ALTO / bandas + 1f);
         }
 
-        // Rejilla del fondo
         fondo.setColor(1f, 1f, 1f, 0.030f);
 
         for (float x = 0; x < Constantes.ANCHO; x += 40f) {
@@ -142,7 +135,6 @@ public class PantallaBase implements Screen {
             fondo.rect(0, y, Constantes.ANCHO, 1f);
         }
 
-        // Halos de neon
         float pulso = 0.5f
                 + 0.5f * (float) Math.sin(relojFondo * 0.8f);
 

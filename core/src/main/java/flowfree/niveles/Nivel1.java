@@ -1,9 +1,5 @@
 package flowfree.niveles;
 
-/**
- * Nivel 1: 5x5. 5 parejas; sin muros ni paredes.
- * Cada camino cubre todas las casillas libres (recorrido Hamiltoniano).
- */
 public class Nivel1 extends NivelBase {
 
     public Nivel1() {

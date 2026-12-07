@@ -1,7 +1,6 @@
 
 package flowfree.eventos;
 
-
 public final class EventoJuego {
 
     public enum Tipo {

@@ -3,11 +3,6 @@ package flowfree.eventos;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * COLA de mensajes en pantalla ("nivel desbloqueado", "nuevo record"...): se
- * muestran UNO TRAS OTRO, cada uno durante 'duracionMs', nunca encima de otro.
- * Se consulta desde el hilo grafico.
- */
 public class ColaMensajes {
 
     private final Deque<String> pendientes = new ArrayDeque<>();
@@ -23,9 +18,6 @@ public class ColaMensajes {
         pendientes.addLast(clave);
     }
 
-    /**
-     * Devuelve el mensaje que debe verse en este momento (o null).
-     */
     public synchronized String actualizar(long ahoraMs) {
         if (actual != null && ahoraMs >= hasta) {
             actual = null;

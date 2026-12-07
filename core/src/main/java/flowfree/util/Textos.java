@@ -1,13 +1,5 @@
 package flowfree.util;
 
-/**
- * Todos los textos del sistema en espanol e ingles, dentro del codigo (sin
- * archivos de texto). Los caracteres con tilde estan escritos como \\uXXXX para
- * que no dependan de la codificacion del IDE.
- *
- * Para agregar un texto: la MISMA clave debe existir en ES y en EN. Los
- * parametros se escriben {0}, {1}... y NO se puede usar el apostrofe (').
- */
 final class Textos {
 
     private Textos() {

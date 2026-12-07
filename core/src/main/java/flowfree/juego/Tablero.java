@@ -150,14 +150,14 @@ public class Tablero {
         falloF = falloC = -1;
         List<int[]> cam = caminos.get(col);
         if (colorExtremo(r, c) == col) {
-            // tocar un punto: el camino de ese color se reinicia desde ahi
+
             if (!cam.isEmpty()) {
                 cambio = true;
             }
             limpiarCamino(col);
             cam.add(new int[]{r, c});
         } else {
-            // tocar un camino por la mitad: se recorta hasta ahi y se continua
+
             int idx = indiceEn(cam, r, c);
             if (idx < 0) {
                 pilaDeshacer.pop();
@@ -185,7 +185,6 @@ public class Tablero {
             return IGNORADO;
         }
 
-        // retroceder sobre la casilla anterior
         if (cam.size() >= 2) {
             int[] prev = cam.get(cam.size() - 2);
             if (prev[0] == r && prev[1] == c) {
@@ -194,10 +193,10 @@ public class Tablero {
             }
         }
         if (conectado[activo]) {
-            return IGNORADO;                    // camino ya completo
+            return IGNORADO;
         }
         if (nivel.hayPared(cab[0], cab[1], r, c)) {
-            return invalido(r, c);  // pared fina
+            return invalido(r, c);
         }
         if (esObstaculo[r][c]) {
             contarFallo(r, c);
@@ -205,13 +204,13 @@ public class Tablero {
             return OBSTACULO;
         }
         if (bloqueada[r][c]) {
-            return invalido(r, c);                   // muro
+            return invalido(r, c);
         }
         int ex = colorExtremo(r, c);
         if (ex >= 0 && ex != activo) {
-            return invalido(r, c);          // punto de otro color
+            return invalido(r, c);
         }
-        if (ex == activo) {                                         // llega al otro extremo
+        if (ex == activo) {
             int[] ini = cam.get(0);
             if (ini[0] == r && ini[1] == c) {
                 return INVALIDO;
@@ -222,12 +221,12 @@ public class Tablero {
             return COMPLETO;
         }
         int d = dueno[r][c];
-        if (d == activo) {                                          // se cruza a si mismo: recorta
+        if (d == activo) {
             recortarDesde(activo, indiceEn(cam, r, c) + 1);
             cambio = true;
             return AVANZO;
         }
-        if (d >= 0) {                                               // camino de otro color: no se puede cruzar
+        if (d >= 0) {
             return invalido(r, c);
         }
         dueno[r][c] = activo;
@@ -371,9 +370,6 @@ public class Tablero {
         return -1;
     }
 
-    /**
-     * no.
-     */
     private void recortarDesde(int col, int desde) {
         List<int[]> cam = caminos.get(col);
         for (int i = cam.size() - 1; i >= desde; i--) {
@@ -411,7 +407,7 @@ public class Tablero {
                 continue;
             }
             if (conecta(rr, cc, col, meta, vis)) {
-                return true;      // llamada recursiva
+                return true;
             }
         }
         return false;
@@ -475,19 +471,16 @@ public class Tablero {
 
     public synchronized boolean victoria() {
 
-        
         for (int i = 0; i < k; i++) {
             if (!conectado[i]) {
                 return false;
             }
         }
 
-        
         if (parejasConectadas() != k) {
             return false;
         }
 
-        
         return casillasOcupadas() == nivel.getCasillasLibres();
     }
 

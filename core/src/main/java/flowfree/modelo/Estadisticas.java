@@ -127,7 +127,6 @@ public class Estadisticas implements Serializable {
         return new ArrayList<>(historial);
     }
 
-   
     public synchronized long getTiempoPromedioNivel() {
         return victorias == 0 ? 0 : tiempoVictoriasSeg / victorias;
     }

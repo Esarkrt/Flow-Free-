@@ -13,27 +13,20 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Fabrica de dibujables "modernos" (tarjetas y botones con esquinas redondeadas,
- * degradado sutil y bordes suaves). Las texturas se generan una vez y se cachean.
- */
 public final class Estilos {
     private static final Map<String, Drawable> CACHE = new HashMap<>();
     private static final List<Texture> TEXTURAS = new ArrayList<>();
 
     private Estilos() {}
 
-    /** Rectangulo redondeado con degradado vertical y borde luminoso. */
     public static Drawable redondeado(Color color, int radio) {
         return crear(color, radio, 1f, false);
     }
 
-    /** Igual que {@link #redondeado(Color, int)} pero con un borde mas marcado. */
     public static Drawable panel(Color color, int radio) {
         return crear(color, radio, 1f, true);
     }
 
-    /** Sombra suave (negro translucido) para colocar detras de una tarjeta. */
     public static Drawable sombra(int radio) {
         return crear(new Color(0f, 0f, 0f, 0.45f), radio, 1.6f, false);
     }
@@ -58,12 +51,12 @@ public final class Estilos {
                 float cobertura = Math.max(0f, Math.min(1f, 0.5f - d * escala));
                 if (cobertura <= 0f) { pm.drawPixel(x, y, 0); continue; }
 
-                float t = 1f - y / (float) size;            // 1 arriba, 0 abajo
-                float luz = 0.14f * t;                       // degradado tipo cristal
+                float t = 1f - y / (float) size;
+                float luz = 0.14f * t;
                 float rr = color.r + (1f - color.r) * luz;
                 float gg = color.g + (1f - color.g) * luz;
                 float bb = color.b + (1f - color.b) * luz;
-                if (borde && d > -1.6f) {                    // filo interior mas claro
+                if (borde && d > -1.6f) {
                     rr = Math.min(1f, rr + 0.22f);
                     gg = Math.min(1f, gg + 0.22f);
                     bb = Math.min(1f, bb + 0.22f);
@@ -86,7 +79,6 @@ public final class Estilos {
         return d;
     }
 
-    /** Libera todas las texturas generadas (al cerrar el juego). */
     public static void liberar() {
         for (Texture t : TEXTURAS) t.dispose();
         TEXTURAS.clear();

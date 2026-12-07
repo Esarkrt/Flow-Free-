@@ -3,7 +3,6 @@ package flowfree.persistencia;
 import flowfree.modelo.*;
 import java.io.File;
 
-/** Las partidas del usuario con la sesion abierta: hasta 3, un archivo binario por partida. */
 public final class GestorPartidas {
     public static final int MAX = 3;
 
@@ -20,10 +19,8 @@ public final class GestorPartidas {
         return new File(GestorUsuarios.carpetaPartidas(Sesion.getCarpeta()), "partida" + slot + ".dat");
     }
 
-    /** true si hay un archivo en ese espacio (aunque este danado). */
     public static boolean existe(int slot) { return archivo(slot).isFile(); }
 
-    /** La partida del espacio, o null si esta vacio o el archivo esta danado. */
     public static Partida cargar(int slot) { return GestorArchivos.cargar(archivo(slot), Partida.class); }
 
     public static int primerLibre() {
@@ -37,7 +34,6 @@ public final class GestorPartidas {
         return t;
     }
 
-    /** Crea una partida en el primer espacio libre. Devuelve null si los 3 estan ocupados o no se pudo guardar. */
     public static Partida crear() {
         int slot = primerLibre();
         if (slot < 0) return null;
@@ -46,13 +42,12 @@ public final class GestorPartidas {
     }
 
     public static boolean guardar(Partida p) {
-        synchronized (p) {                          // el hilo de guardado y el de logica pueden coincidir
+        synchronized (p) {
             p.setFechaGuardado(System.currentTimeMillis());
             return GestorArchivos.guardar(p, archivo(p.getSlot()));
         }
     }
 
-    /** Borra el archivo de la partida y recalcula el puntaje general del usuario. */
     public static boolean eliminar(int slot) {
         GestorArchivos.borrarRecursivo(archivo(slot));
         boolean borrado = !existe(slot);
@@ -60,7 +55,6 @@ public final class GestorPartidas {
         return borrado;
     }
 
-    /** El puntaje general del usuario (base del ranking) es el de su mejor partida. */
     public static int mejorPuntaje() {
         int mejor = 0;
         for (int s = 1; s <= MAX; s++) {
@@ -75,8 +69,6 @@ public final class GestorPartidas {
         GestorUsuarios.guardarSesion();
     }
 
-    /** Guarda el resultado de un nivel superado: partida, estadisticas y puntaje general (ranking).
-     *  El tiempo jugado de la partida lo va sumando el hilo temporizador, segundo a segundo. */
     public static ResultadoNivel alTerminarNivel(Partida p, int nivel, int puntaje, int estrellas,
                                                  int tiempoSeg, int vidasRestantes) {
         boolean estabaDesbloqueado = p.estaDesbloqueado(nivel + 1);
@@ -88,7 +80,6 @@ public final class GestorPartidas {
                 nivel < Partida.TOTAL_NIVELES && !estabaDesbloqueado && p.estaDesbloqueado(nivel + 1));
     }
 
-    /** Guarda un nivel perdido (sin vidas o sin tiempo). */
     public static void alPerderNivel(Partida p, int nivel, int tiempoSeg) {
         p.registrarDerrota();
         guardar(p);

@@ -12,7 +12,6 @@ import flowfree.util.Formato;
 import java.util.List;
 import static flowfree.util.Idiomas.t;
 
-/** Estadisticas del jugador (con historial reciente) y ranking de los 10 mejores. */
 public class PantallaEstadisticas extends PantallaBase {
     private boolean verRanking = false;
 
@@ -65,7 +64,7 @@ public class PantallaEstadisticas extends PantallaBase {
             for (int i = 0; i < top.size(); i++) {
                 EntradaRanking r = top.get(i);
                 Label l = linea(t("ranking.fila", i + 1, r.usuario, r.puntaje));
-                if (r.usuario.equalsIgnoreCase(yo)) l.setColor(0.55f, 0.95f, 0.55f, 1f);   // tu fila resaltada
+                if (r.usuario.equalsIgnoreCase(yo)) l.setColor(0.55f, 0.95f, 0.55f, 1f);
                 contenido.add(l).width(370).left().padBottom(2).row();
             }
         }

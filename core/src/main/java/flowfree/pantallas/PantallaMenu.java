@@ -14,7 +14,6 @@ import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-// Menú principal.
 public class PantallaMenu extends PantallaBase {
     private Label lblMensaje;
 
@@ -29,7 +28,6 @@ public class PantallaMenu extends PantallaBase {
         raiz.setFillParent(true);
         raiz.top().padTop(18f);
 
-        // cabecera con avatar y nombre
         Table cabSombra = new Table();
         cabSombra.setBackground(juego.sombra());
         cabSombra.pad(3f);
@@ -48,14 +46,12 @@ public class PantallaMenu extends PantallaBase {
         cabSombra.add(cabecera).width(400f);
         raiz.add(cabSombra).width(406f).padBottom(16f).row();
 
-        // marca
         Label titulo = new Label(t("app.titulo"), skin);
         titulo.setFontScale(Fuentes.escala(2.15f));
         titulo.setColor(0.96f, 0.98f, 1f, 1f);
         raiz.add(titulo).padBottom(2f).row();
         raiz.add(crearPuntos(13f)).padBottom(16f).row();
 
-        // tarjeta de opciones
         Table tarSombra = new Table();
         tarSombra.setBackground(juego.sombra());
         tarSombra.pad(4f);
@@ -77,12 +73,11 @@ public class PantallaMenu extends PantallaBase {
         tarSombra.add(tarjeta).width(400f);
         raiz.add(tarSombra).width(406f).padBottom(12f).row();
 
-        // acciones secundarias
         Table abajo = new Table();
         abajo.add(crearBotonSecundario(t("login.idioma"), () -> {
             Idiomas.cargar(Idiomas.getCodigo().equals("es") ? "en" : "es");
             Sesion.getPreferencias().setIdioma(Idiomas.getCodigo());
-            Sesion.getPerfil().setIdioma(Idiomas.getCodigo());   // requisito 4.5.d
+            Sesion.getPerfil().setIdioma(Idiomas.getCodigo());
             GestorUsuarios.guardarSesion();
             reconstruir();
         })).width(170f).height(46f).pad(3f);
@@ -98,5 +93,5 @@ public class PantallaMenu extends PantallaBase {
     }
 
     @Override
-    protected String pistaMusica() { return pistaMenu(); } // usa la pista de menu elegida en Configuracion
+    protected String pistaMusica() { return pistaMenu(); }
 }

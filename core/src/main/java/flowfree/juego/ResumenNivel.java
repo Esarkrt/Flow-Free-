@@ -1,8 +1,5 @@
 package flowfree.juego;
 
-/**
- * Resultado de un nivel superado, para mostrar en la pantalla de victoria.
- */
 public final class ResumenNivel {
 
     public final int segundos, movimientos, ideales, fallos, puntaje, estrellas;

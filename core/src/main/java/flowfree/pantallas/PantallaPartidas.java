@@ -11,10 +11,9 @@ import flowfree.persistencia.GestorPartidas;
 import flowfree.util.Formato;
 import static flowfree.util.Idiomas.t;
 
-/** Lista de las 3 partidas: para continuar una o para eliminarla (siempre con confirmacion). */
 public class PantallaPartidas extends PantallaBase {
     private final boolean modoEliminar;
-    private int confirmando = 0;          // espacio que se esta por eliminar (0 = ninguno)
+    private int confirmando = 0;
     private String mensaje = "";
 
     public PantallaPartidas(Main juego, boolean modoEliminar) {
@@ -28,7 +27,7 @@ public class PantallaPartidas extends PantallaBase {
         raiz.setFillParent(true);
         raiz.top().padTop(24f);
 
-        if (confirmando > 0) {                           // pantalla de confirmacion
+        if (confirmando > 0) {
             Table tarjeta = crearTarjeta(new Color(0.13f, 0.15f, 0.38f, 0.97f), 22f);
             Label pregunta = new Label(t("partidas.confirmar", confirmando), skin);
             pregunta.setWrap(true);
@@ -66,9 +65,9 @@ public class PantallaPartidas extends PantallaBase {
                 habilitado = false;
             } else {
                 p = GestorPartidas.cargar(slot);
-                if (p == null) {                         // archivo danado
+                if (p == null) {
                     texto = t("partidas.danada", slot);
-                    habilitado = modoEliminar;           // se puede eliminar para liberar el espacio
+                    habilitado = modoEliminar;
                 } else {
                     texto = t("partidas.info", slot, Formato.fecha(p.getFechaGuardado())) + "\n"
                           + t("partidas.detalle", p.getNivelAlcanzado(), p.getPuntaje(), Formato.tiempo(p.getTiempoSeg()));
@@ -92,7 +91,7 @@ public class PantallaPartidas extends PantallaBase {
 
     private void elegir(int slot, Partida p) {
         if (modoEliminar) {
-            confirmando = slot;                          // siempre se pide confirmacion
+            confirmando = slot;
             reconstruir();
         } else if (p != null) {
             juego.nav.avanzar(new PantallaMapa(juego, p));

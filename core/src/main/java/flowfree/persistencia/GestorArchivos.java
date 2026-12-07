@@ -13,12 +13,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.zip.CRC32;
 
-
 public final class GestorArchivos {
     private GestorArchivos() {}
 
-    
-    private static final int MAGIA = 0x46464441;              
+    private static final int MAGIA = 0x46464441;
     private static final int VERSION = 1;
     private static final int CABECERA = 4 + 4 + 8 + 8;
 
@@ -26,7 +24,6 @@ public final class GestorArchivos {
         System.err.println("[Archivos] " + msg + " -> " + e);
     }
 
-   
    public static synchronized boolean guardar(Serializable objeto, File destino) {
         File tmp = new File(destino.getPath() + ".tmp");
         try {
@@ -34,24 +31,23 @@ public final class GestorArchivos {
             File padre = destino.getParentFile();
             if (padre != null) padre.mkdirs();
             try (RandomAccessFile raf = new RandomAccessFile(tmp, "rw")) {
-                raf.setLength(0);                             
+                raf.setLength(0);
                 raf.writeInt(MAGIA);
                 raf.writeInt(VERSION);
                 raf.writeLong(datos.length);
                 raf.writeLong(crc(datos));
                 raf.write(datos);
-                raf.getFD().sync();                            
+                raf.getFD().sync();
             }
             Files.move(tmp.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException | RuntimeException e) {
             log("No se pudo guardar " + destino, e);
-            tmp.delete();                                      
+            tmp.delete();
             return false;
         }
     }
 
-    
    public static synchronized <T> T cargar(File origen, Class<T> tipo) {
         if (!origen.isFile()) return null;
         try (RandomAccessFile raf = new RandomAccessFile(origen, "r")) {
@@ -66,20 +62,17 @@ public final class GestorArchivos {
         }
     }
 
-    /** RECURSIVA (archivos): borra un archivo o una carpeta completa. */
     public static void borrarRecursivo(File f) {
-        if (f == null || !f.exists()) return;                  // condicion de parada
+        if (f == null || !f.exists()) return;
         if (f.isDirectory()) {
             File[] hijos = f.listFiles();
             if (hijos != null) {
-                for (File h : hijos) borrarRecursivo(h);       // llamada recursiva
+                for (File h : hijos) borrarRecursivo(h);
             }
         }
         f.delete();
     }
 
-    // ------------------------------------------------------------ formato binario
-    /** Convierte el objeto Serializable en bytes con ObjectOutputStream. */
     private static byte[] serializar(Serializable objeto) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         try (ObjectOutputStream out = new ObjectOutputStream(buf)) {
@@ -88,18 +81,16 @@ public final class GestorArchivos {
         return buf.toByteArray();
     }
 
-    /** Reconstruye el objeto a partir de los bytes con ObjectInputStream. */
     private static Object deserializar(byte[] datos) throws IOException, ClassNotFoundException {
         try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(datos))) {
             return in.readObject();
         }
     }
 
-    /** Devuelve los datos del objeto; acepta tambien .dat antiguos sin cabecera. */
     private static byte[] extraerDatos(byte[] archivo) throws IOException {
-        if (archivo.length < CABECERA) return archivo;         // formato antiguo: serializacion directa
+        if (archivo.length < CABECERA) return archivo;
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(archivo));
-        if (in.readInt() != MAGIA) return archivo;             // sin magia: archivo de una version anterior
+        if (in.readInt() != MAGIA) return archivo;
         int version = in.readInt();
         if (version != VERSION) throw new IOException("Version no soportada: " + version);
         long largo = in.readLong();

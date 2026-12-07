@@ -4,12 +4,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
 
-/**
- * Una partida guardada (hasta 3 por usuario, cada una en su propio archivo
- * .dat). Guarda: nivel alcanzado, puntaje, vidas, tiempo jugado, el estado de
- * los niveles desbloqueados y el tablero del intento en curso para poder
- * continuarlo.
- */
 public class Partida implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -19,17 +13,17 @@ public class Partida implements Serializable {
     private final int slot;
     private final long fechaCreacion;
     private long fechaGuardado;
-    private int[] estrellas = new int[TOTAL_NIVELES];   // 0 = sin completar
-    private int[] puntajes = new int[TOTAL_NIVELES];    // mejor puntaje de cada nivel
-    private int vidas = VIDAS_INICIALES;                      // vidas que quedaron en el ultimo intento
+    private int[] estrellas = new int[TOTAL_NIVELES];
+    private int[] puntajes = new int[TOTAL_NIVELES];
+    private int vidas = VIDAS_INICIALES;
     private long tiempoSeg = 0;
 
-    // Estado del intento en curso: permite que "Continuar partida" recupere el tablero exacto.
     private int nivelEnCurso = 0;
     private int[][][] trazosEnCurso;
     private int fallosEnCurso = 0;
     private int movimientosEnCurso = 0;
     private int vidasInicio = 0;
+    private long tiempoEnCursoMs = 0;
 
     public Partida(int slot) {
         this.slot = slot;
@@ -37,7 +31,6 @@ public class Partida implements Serializable {
         this.fechaGuardado = fechaCreacion;
     }
 
-    // Las partidas antiguas guardadas con 5 niveles se amplian a 8 al cargarlas.
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         estrellas = java.util.Arrays.copyOf(estrellas == null ? new int[0] : estrellas, TOTAL_NIVELES);
@@ -84,9 +77,6 @@ public class Partida implements Serializable {
         return nivel >= 1 && nivel <= TOTAL_NIVELES && estrellas[nivel - 1] > 0;
     }
 
-    /**
-     * Mayor nivel jugable: un nivel se desbloquea SOLO al superar el anterior.
-     */
     public synchronized int getNivelAlcanzado() {
         int n = 1;
         while (n < TOTAL_NIVELES && estaCompletado(n)) {
@@ -99,10 +89,6 @@ public class Partida implements Serializable {
         return nivel >= 1 && nivel <= getNivelAlcanzado();
     }
 
-    /**
-     * El puntaje de la partida es la suma de los mejores puntajes de cada
-     * nivel.
-     */
     public synchronized int getPuntaje() {
         int t = 0;
         for (int p : puntajes) {
@@ -125,9 +111,6 @@ public class Partida implements Serializable {
         return t;
     }
 
-    /**
-     * Devuelve true si es un nuevo record del nivel.
-     */
     public synchronized boolean registrarVictoria(int nivel, int puntaje, int estrellasObtenidas, int vidasRestantes) {
         boolean record = puntaje > puntajes[nivel - 1];
         if (record) {
@@ -142,16 +125,13 @@ public class Partida implements Serializable {
         vidas = 0;
     }
 
-    // -------------------------------------------------- tablero en curso (serializado)
-    /**
-     * Guarda una copia del tablero del nivel indicado (lo usa el autoguardado).
-     */
-    public synchronized void guardarTablero(int nivel, int[][][] trazos, int fallos, int movimientos, int vidasAlInicio) {
+    public synchronized void guardarTablero(int nivel, int[][][] trazos, int fallos, int movimientos, int vidasAlInicio, long tiempoMs) {
         nivelEnCurso = nivel;
         trazosEnCurso = copiar(trazos);
         fallosEnCurso = Math.max(0, fallos);
         movimientosEnCurso = Math.max(0, movimientos);
         vidasInicio = Math.max(0, vidasAlInicio);
+        tiempoEnCursoMs = Math.max(0L, tiempoMs);
     }
 
     public synchronized boolean hayTablero(int nivel) {
@@ -174,15 +154,17 @@ public class Partida implements Serializable {
         return vidasInicio;
     }
 
-    /**
-     * El nivel ya termino: no hay tablero que recuperar.
-     */
+    public synchronized long getTiempoEnCursoMs() {
+        return tiempoEnCursoMs;
+    }
+
     public synchronized void limpiarTablero() {
         nivelEnCurso = 0;
         trazosEnCurso = null;
         fallosEnCurso = 0;
         movimientosEnCurso = 0;
         vidasInicio = 0;
+        tiempoEnCursoMs = 0;
     }
 
     private static int[][][] copiar(int[][][] t) {

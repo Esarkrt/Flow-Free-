@@ -3,11 +3,9 @@ package flowfree.util;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/** Formato de tiempos y fechas para mostrar en pantalla. */
 public final class Formato {
     private Formato() {}
 
-    /** m:ss, o h:mm:ss si pasa de una hora. */
     public static String tiempo(long seg) {
         seg = Math.max(0, seg);
         long h = seg / 3600, m = (seg % 3600) / 60, s = seg % 60;

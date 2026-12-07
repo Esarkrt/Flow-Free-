@@ -7,11 +7,9 @@ import javax.swing.JFileChooser;
 import javax.swing.UIManager;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/** Dialogo del sistema para elegir una imagen (libGDX no trae uno). Se abre en su propio hilo para no congelar el juego. */
 public final class SelectorArchivos {
     private SelectorArchivos() {}
 
-    /** Al elegir un archivo, 'alElegir' se ejecuta en el hilo grafico del juego. Si se cancela, no pasa nada. */
     public static void elegirImagen(final Consumer<File> alElegir) {
         Thread t = new Thread(new Runnable() {
             @Override

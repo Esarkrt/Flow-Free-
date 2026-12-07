@@ -4,7 +4,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import flowfree.juego.Dibujante;
 
-/** Dibuja lo que pide el juego usando ShapeRenderer (libGDX). */
 class DibujanteShapes implements Dibujante {
     private final ShapeRenderer sr;
     private final Color tmp = new Color();

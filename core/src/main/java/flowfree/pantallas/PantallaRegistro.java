@@ -18,7 +18,6 @@ import flowfree.util.Fuentes;
 import flowfree.util.Idiomas;
 import static flowfree.util.Idiomas.t;
 
-// Pantalla de registro con validación en tiempo real.
 public class PantallaRegistro extends PantallaBase {
 
     private static final String[] CLAVES_REQ = {
@@ -177,7 +176,7 @@ public class PantallaRegistro extends PantallaBase {
         GestorUsuarios.iniciarSesion(usuario, clave);
         String idioma = Idiomas.getCodigo();
         Sesion.getPreferencias().setIdioma(idioma);
-        Sesion.getPerfil().setIdioma(idioma);                // requisito 4.5.d
+        Sesion.getPerfil().setIdioma(idioma);
         GestorUsuarios.guardarSesion();
         juego.nav.reiniciarCon(new PantallaMenu(juego));
     }

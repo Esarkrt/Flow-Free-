@@ -1,12 +1,9 @@
 package flowfree.juego;
 
-/**
- * Paleta del juego (inspiración móvil moderna/neón).
- */
 public final class Colores {
 
     public static final int NEGRO = rgba(8, 10, 22, 255);
-    // tablero tipo app oscura con rejilla suave
+
     public static final int CUADRICULA = rgba(34, 40, 72, 255);
     public static final int PARED = rgba(140, 240, 190, 255);
     public static final int MURO = rgba(60, 64, 90, 255);
@@ -25,9 +22,6 @@ public final class Colores {
         return (rgba & 0xFFFFFF00) | a;
     }
 
-    /**
-     * Aclara un color acercandolo al blanco (f = 0..1).
-     */
     public static int aclarar(int rgba, float f) {
         int r = (rgba >>> 24) & 0xFF, g = (rgba >>> 16) & 0xFF, b = (rgba >>> 8) & 0xFF, a = rgba & 0xFF;
         r = Math.min(255, Math.round(r + (255 - r) * f));
@@ -36,9 +30,6 @@ public final class Colores {
         return rgba(r, g, b, a);
     }
 
-    /**
-     * Mezcla lineal entre dos colores (t = 0 -> a, t = 1 -> b).
-     */
     public static int mezclar(int a, int b, float t) {
         t = Math.max(0f, Math.min(1f, t));
         int ar = (a >>> 24) & 0xFF, ag = (a >>> 16) & 0xFF, ab = (a >>> 8) & 0xFF, aa = a & 0xFF;
@@ -52,6 +43,8 @@ public final class Colores {
 
     public static int de(char letra) {
         switch (letra) {
+            case 'D':
+                return rgba(165, 40, 45, 255);
             case 'R':
                 return rgba(255, 80, 95, 255);
             case 'A':
@@ -75,7 +68,7 @@ public final class Colores {
             case 'E':
                 return rgba(120, 120, 255, 255);
             default:
-                return rgba(255, 230, 90, 255);      // 'Y'
+                return rgba(255, 230, 90, 255);
         }
     }
 }

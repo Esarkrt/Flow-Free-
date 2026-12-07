@@ -31,7 +31,6 @@ import flowfree.util.Formato;
 import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-// Pantalla de nivel: dibuja y envía eventos al controlador.
 public class PantallaNivel extends PantallaBase {
 
     private final Partida partida;
@@ -43,10 +42,10 @@ public class PantallaNivel extends PantallaBase {
     private final ControladorNivel controlador;
 
     private Label lblNivel, lblMovs, lblPct, lblTiempo, lblVidas, lblFallos, lblPuntaje, lblMensaje;
-    private Table panel;                         // pausa o resultado, encima de todo
+    private Table panel;
     private boolean trazando = false;
-    private int ultimaF = -1, ultimaC = -1;      // ultima casilla enviada al hilo de logica
-    private float destello = 0f;                 // flash rojo cuando se comete un fallo
+    private int ultimaF = -1, ultimaC = -1;
+    private float destello = 0f;
     private volatile boolean liberada = false;
     private boolean usarTeclado = false;
     private int cursorF = 0, cursorC = 0;
@@ -165,11 +164,10 @@ public class PantallaNivel extends PantallaBase {
         int fallos = controlador.getTablero().getFallos();
         lblFallos.setColor(fallos > 0 ? 1f : 1f, fallos > 0 ? 0.55f : 1f, fallos > 0 ? 0.55f : 1f, 1f);
         lblPuntaje.setText(t("hud.puntaje", partida.getPuntaje()));
-        String clave = controlador.getMensajes().actualizar(System.currentTimeMillis());    // cola de mensajes
+        String clave = controlador.getMensajes().actualizar(System.currentTimeMillis());
         lblMensaje.setText(clave == null ? "" : t(clave));
     }
 
-    // ---------------------------------------------------------------- pausa
     private Table nuevoPanel() {
         Table p = new Table();
         p.setFillParent(true);
@@ -188,7 +186,7 @@ public class PantallaNivel extends PantallaBase {
         if (controlador.isTerminado() || controlador.isPausado()) {
             return;
         }
-        controlador.pausar();                             // pausa los 3 hilos: el tiempo y la logica se detienen
+        controlador.pausar();
         mostrarPausa(false);
     }
 
@@ -294,7 +292,7 @@ public class PantallaNivel extends PantallaBase {
     }
 
     private void guardarYSalir() {
-        controlador.detener();                            // detiene los hilos y guarda el progreso
+        controlador.detener();
         juego.nav.regresar();
     }
 
@@ -303,10 +301,6 @@ public class PantallaNivel extends PantallaBase {
         juego.nav.regresar();
     }
 
-    /**
-     * Al terminar el juego: estadisticas y ranking ya actualizados, con regreso
-     * directo al menu.
-     */
     private void verEstadisticasFinales() {
         controlador.detener();
         Gdx.app.postRunnable(new Runnable() {
@@ -318,7 +312,6 @@ public class PantallaNivel extends PantallaBase {
         });
     }
 
-    // ---------------------------------------------------------------- victoria y derrota (en el hilo grafico)
     private Label etiqueta(String texto, float r, float g, float b) {
         Label l = new Label(texto, skin);
         l.setColor(r, g, b, 1f);
@@ -360,7 +353,6 @@ public class PantallaNivel extends PantallaBase {
         stage.addActor(p);
     }
 
-    // ---------------------------------------------------------------- ciclo de vida
     @Override
     public void show() {
         super.show();
@@ -491,7 +483,7 @@ public class PantallaNivel extends PantallaBase {
             sr.setProjectionMatrix(stage.getCamera().combined);
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-            // halo detrás del tablero (estilo móvil)
+
             float pad = 10f;
             float ladoTab = geometria.lado();
             sr.begin(ShapeRenderer.ShapeType.Filled);
@@ -518,7 +510,6 @@ public class PantallaNivel extends PantallaBase {
         stage.act(delta);
         stage.draw();
 
-        // destello rojo al fallar: refuerza el aviso visual del contador
         if (destello > 0f) {
             destello = Math.max(0f, destello - delta * 1.8f);
             Gdx.gl.glEnable(GL20.GL_BLEND);

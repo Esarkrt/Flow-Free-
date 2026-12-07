@@ -18,9 +18,8 @@ import flowfree.util.Constantes;
 import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-// Mapa de niveles.
 public class PantallaMapa extends PantallaBase {
-    // posicion de cada nivel como fraccion del area del mapa (x, y)
+
     private static final float[][] POS = {
         {0.28f, 0.10f}, {0.72f, 0.10f}, {0.72f, 0.36f}, {0.28f, 0.36f},
         {0.28f, 0.62f}, {0.72f, 0.62f}, {0.72f, 0.88f}, {0.28f, 0.88f}
@@ -58,7 +57,6 @@ public class PantallaMapa extends PantallaBase {
         raiz.add(crearBoton(t("nivel.regresar"), () -> juego.nav.regresar())).width(320).height(52).padBottom(10);
         stage.addActor(raiz);
 
-        // numero de cada nivel sobre su nodo
         for (int i = 0; i < Partida.TOTAL_NIVELES; i++) {
             Label l = new Label(String.valueOf(i + 1), skin);
             l.setFontScale(Fuentes.escala(1.6f));
@@ -99,7 +97,7 @@ public class PantallaMapa extends PantallaBase {
     public void render(float delta) {
         reloj += delta;
         long ahora = System.currentTimeMillis();
-        String m = juego.mensajes.actualizar(ahora);          // cola de mensajes: "nivel desbloqueado", "nuevo record"...
+        String m = juego.mensajes.actualizar(ahora);
         if (m != null) lblMensaje.setText(t(m));
         else if (ahora > bloqueadoHasta) lblMensaje.setText("");
         dibujarFondo(delta);
@@ -115,7 +113,6 @@ public class PantallaMapa extends PantallaBase {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sr.begin(ShapeRenderer.ShapeType.Filled);
 
-        // caminos: se iluminan cuando el nivel siguiente ya esta desbloqueado
         for (int i = 0; i < Partida.TOTAL_NIVELES - 1; i++) {
             boolean encendido = partida.estaDesbloqueado(i + 2);
             float x1 = nx(i), y1 = ny(i), x2 = nx(i + 1), y2 = ny(i + 1);
@@ -133,14 +130,13 @@ public class PantallaMapa extends PantallaBase {
             }
         }
 
-        // nodos
         for (int i = 0; i < Partida.TOTAL_NIVELES; i++) {
             int nivel = i + 1;
             float cx = nx(i), cy = ny(i);
             boolean completado = partida.estaCompletado(nivel);
             boolean disponible = partida.estaDesbloqueado(nivel) && !completado;
             float r = RADIO;
-            if (disponible) r *= 1f + 0.07f * (float) Math.sin(reloj * 4f);          // late para invitar a jugarlo
+            if (disponible) r *= 1f + 0.07f * (float) Math.sin(reloj * 4f);
             Color base = completado ? new Color(0.18f, 0.80f, 0.44f, 1f)
                        : disponible ? new Color(0.95f, 0.70f, 0.20f, 1f)
                        : new Color(0.28f, 0.31f, 0.38f, 1f);
@@ -158,7 +154,6 @@ public class PantallaMapa extends PantallaBase {
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
-    /** Estrella de 5 puntas hecha con triangulos. */
     private void estrella(float cx, float cy, float R, boolean llena) {
         sr.setColor(llena ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.25f, 0.27f, 0.32f, 1f));
         float r = R * 0.45f;

@@ -16,7 +16,6 @@ public class Obstaculo extends ElementoJuego {
     @Override
     public void dibujar(Dibujante d, Geometria g) {
 
-        // Fondo del obstaculo
         d.rectanguloCelda(
                 g,
                 fila,
@@ -25,7 +24,6 @@ public class Obstaculo extends ElementoJuego {
                 Colores.OBSTACULO_FONDO
         );
 
-        // Aro exterior
         d.circuloCelda(
                 g,
                 fila,
@@ -34,7 +32,6 @@ public class Obstaculo extends ElementoJuego {
                 Colores.OBSTACULO_ARO
         );
 
-        // Circulo interior
         d.circuloCelda(
                 g,
                 fila,

@@ -2,9 +2,6 @@ package flowfree.modelo;
 
 import java.io.Serializable;
 
-/**
- * Datos de la cuenta. La contrasena NUNCA se guarda: solo su hash con sal.
- */
 public class Perfil implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -16,7 +13,7 @@ public class Perfil implements Serializable {
     private long fechaRegistro;
     private long ultimaSesion;
     private String avatar;
-    private String idioma = "es";                 // idioma elegido (se guarda en el perfil, requisito 4.5.d)
+    private String idioma = "es";
 
     public Perfil(String usuario, String nombreCompleto, String sal, String hashClave, String avatar) {
         this.usuario = usuario;
@@ -36,7 +33,6 @@ public class Perfil implements Serializable {
         this.usuario = usuario;
     }
 
-    // Nombre visible del jugador (el usuario de la cuenta no se puede cambiar).
     public synchronized String getNombreCompleto() {
         return nombreCompleto == null || nombreCompleto.trim().isEmpty() ? usuario : nombreCompleto;
     }

@@ -2,12 +2,8 @@ package flowfree.modelo;
 
 import java.io.File;
 
-/**
- * Usuario que tiene la sesion abierta (datos ya cargados en memoria).
- */
 public final class Sesion {
 
-    // volatile: el hilo de guardado y el de logica leen estos datos mientras la interfaz los escribe
     private static volatile Perfil perfil;
     private static volatile Preferencias preferencias;
     private static volatile Estadisticas estadisticas;
@@ -23,10 +19,6 @@ public final class Sesion {
         carpeta = c;
     }
 
-    /**
-     * Se sincroniza para que el guardado en segundo plano no escriba una sesion
-     * a medias.
-     */
     public static synchronized void cerrar() {
         perfil = null;
         preferencias = null;

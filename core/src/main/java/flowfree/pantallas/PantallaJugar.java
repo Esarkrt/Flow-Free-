@@ -10,7 +10,6 @@ import flowfree.persistencia.GestorPartidas;
 import flowfree.util.Fuentes;
 import static flowfree.util.Idiomas.t;
 
-// Pantalla Jugar: nuevas/cargar/eliminar partidas.
 public class PantallaJugar extends PantallaBase {
     private Label lblMensaje;
     private TextButton btnEliminar;

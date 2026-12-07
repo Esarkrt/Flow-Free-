@@ -1,24 +1,16 @@
 package flowfree.hilos;
 
-/**
- * Clase base ABSTRACTA de todos los hilos del juego. Define como se inician, se
- * PAUSAN y se DETIENEN de forma ordenada (sin dejar hilos sueltos). Cada hijo
- * implementa una iteracion en ciclo().
- */
 public abstract class HiloControlado extends Thread {
 
     private final Object candado = new Object();
     private volatile boolean activo = true;
-    private boolean pausado = false;                 // protegido por 'candado'
+    private boolean pausado = false;
 
     protected HiloControlado(String nombre) {
         super("FF-" + nombre);
-        setDaemon(true);                             // nunca impide cerrar el programa
+        setDaemon(true);
     }
 
-    /**
-     * Una iteracion del hilo. Puede lanzar InterruptedException para salir.
-     */
     protected abstract void ciclo() throws InterruptedException;
 
     protected void alIniciar() {
@@ -39,7 +31,7 @@ public abstract class HiloControlado extends Thread {
                 ciclo();
             }
         } catch (InterruptedException e) {
-            // salida ordenada pedida por detener()
+
         } finally {
             alDetener();
         }
@@ -72,9 +64,6 @@ public abstract class HiloControlado extends Thread {
         }
     }
 
-    /**
-     * Pide al hilo que termine y espera (como maximo 1,5 s) a que lo haga.
-     */
     public void detener() {
         activo = false;
         synchronized (candado) {

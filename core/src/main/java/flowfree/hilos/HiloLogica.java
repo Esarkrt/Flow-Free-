@@ -4,7 +4,6 @@ import flowfree.eventos.ColaEventos;
 import flowfree.eventos.EventoJuego;
 import flowfree.eventos.ManejadorEventos;
 
-
 public class HiloLogica extends HiloControlado {
 
     private final ColaEventos cola;

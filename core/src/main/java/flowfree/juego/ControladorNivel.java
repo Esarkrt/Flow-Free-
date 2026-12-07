@@ -31,8 +31,8 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
     private final HiloGuardado hiloGuardado;
 
     private volatile boolean terminado, pausado, iniciado, detenido, avisoTiempo, avisoVidas;
-    private volatile int vidasBase;                                   // vidas con las que empezo este intento
-    private int ultimaF = -1, ultimaC = -1, fallosAvisados = 0;      // solo los toca el hilo de logica
+    private volatile int vidasBase;
+    private int ultimaF = -1, ultimaC = -1, fallosAvisados = 0;
 
     public ControladorNivel(Partida partida, NivelBase nivel, ColaMensajes mensajes, OyenteNivel oyente, long autoguardadoMs) {
         this.partida = partida;
@@ -51,21 +51,21 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         });
         int guardadas = partida.getVidas();
         int maximas = Reglas.vidasDe(nivel);
-        // Se recuperan las vidas del intento anterior; si la partida las agoto, se le da una nueva oportunidad.
+
         this.vidasBase = (guardadas > 0 && guardadas <= maximas) ? guardadas : maximas;
     }
 
-    // ------------------------------------------------------------ ciclo de vida de los hilos
     public void iniciar() {
         if (iniciado) {
             return;
         }
         iniciado = true;
-        mensajes.limpiar();                                       // sin mensajes viejos de otra pantalla
+        mensajes.limpiar();
         juego.iniciar();
-        if (partida.hayTablero(nivel.getNumero())) {              // continuar un intento guardado
+        if (partida.hayTablero(nivel.getNumero())) {
             tablero.cargarTrazos(partida.getTrazosEnCurso(), partida.getFallosEnCurso(), partida.getMovimientosEnCurso());
             vidasBase = Math.max(1, partida.getVidasInicio());
+            hiloTiempo.restaurarCuenta(partida.getTiempoEnCursoMs());
         }
         fallosAvisados = tablero.getFallos();
         hiloLogica.start();
@@ -78,7 +78,7 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
             return;
         }
         pausado = true;
-        cola.limpiar();                                   // descarta los trazos pendientes antes de detener la logica
+        cola.limpiar();
         synchronized (tablero) {
             tablero.cancelarTrazoActual();
         }
@@ -99,16 +99,15 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         }
     }
 
-    /**
-     * Detiene todos los hilos de forma ordenada y guarda lo pendiente. Se puede
-     * llamar varias veces.
-     */
     public void detener() {
         if (detenido) {
             return;
         }
         detenido = true;
-        cola.limpiar();                                   // no queden eventos de un nivel que ya se cierra
+        if (iniciado) {
+            hiloTiempo.pausar();
+        }
+        cola.limpiar();
         synchronized (tablero) {
             tablero.cancelarTrazoActual();
         }
@@ -120,24 +119,23 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         }
     }
 
-    private void guardarAhora() {
+    private synchronized void guardarAhora() {
         try {
             if (terminado) {
-                partida.limpiarTablero();                         // el nivel ya no esta en curso
+                partida.limpiarTablero();
             } else {
                 synchronized (tablero) {
                     partida.guardarTablero(nivel.getNumero(), tablero.getTrazos(), tablero.getFallos(),
-                            tablero.getMovimientos(), vidasBase);
+                            tablero.getMovimientos(), vidasBase, hiloTiempo.getMilisegundos());
                 }
             }
             GestorPartidas.guardar(partida);
             GestorUsuarios.guardarSesion();
-        } catch (RuntimeException e) {                              // un fallo al guardar no debe tumbar el juego
+        } catch (RuntimeException e) {
             System.err.println("[Controlador] No se pudo guardar: " + e);
         }
     }
 
-    // ------------------------------------------------------------ entrada (desde el hilo grafico)
     public void trazoInicio(int f, int c) {
         cola.encolar(EventoJuego.trazoInicio(f, c));
     }
@@ -158,7 +156,6 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         cola.encolar(EventoJuego.reiniciar());
     }
 
-    // ------------------------------------------------------------ hilo de logica
     @Override
     public void procesar(EventoJuego e) {
         switch (e.tipo) {
@@ -204,10 +201,6 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         }
     }
 
-    /**
-     * Si el dedo salta varias casillas de golpe, avanza de una en una para no
-     * saltarse paredes.
-     */
     private void avanzarHasta(int rt, int ct) {
         int guardia = 0;
         while ((ultimaF != rt || ultimaC != ct) && guardia++ < 64) {
@@ -276,7 +269,7 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
 
     private void ganar() {
         terminado = true;
-        hiloTiempo.pausar();                                        // el tiempo del intento ya no corre
+        hiloTiempo.pausar();
         int seg = hiloTiempo.getSegundos(), mov = tablero.getMovimientos(), fal = tablero.getFallos();
         int punt = Reglas.puntaje(nivel, seg, mov, fal), est = Reglas.estrellas(nivel, seg, mov, fal);
         partida.limpiarTablero();
@@ -325,10 +318,9 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         }
     }
 
-    // ------------------------------------------------------------ hilo temporizador
     @Override
     public void alSegundo(int segundos) {
-        partida.sumarTiempo(1);                                     // el tiempo jugado de la partida
+        partida.sumarTiempo(1);
         if (nivel.tieneTiempoLimite() && !avisoTiempo && nivel.getTiempoLimite() - segundos <= 10) {
             avisoTiempo = true;
             mensajes.encolar("msg.poco_tiempo");
@@ -340,7 +332,6 @@ public class ControladorNivel implements ManejadorEventos, OyenteTiempo {
         cola.encolar(EventoJuego.tiempoAgotado());
     }
 
-    // ------------------------------------------------------------ lectura para el HUD
     public FlowFreeJuego getJuego() {
         return juego;
     }
